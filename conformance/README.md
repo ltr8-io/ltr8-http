@@ -5,10 +5,9 @@ what "the ports agree" means.
 
 Half of it is written: the stated cases. [`cases/`](cases/) holds texts and their answers in
 JSON, with the contract a port's reader is written to in [`cases/README.md`](cases/README.md);
-[`tools/`](tools/) writes and checks them; and [`disputed/`](disputed/) holds the cases on which a
-port and the suite differ, until the owner rules. The comparison of ports, with its entry point,
-its adapters and its run in CI, is not written. This page says what the whole is held to, so that
-the first port and the suite are designed together.
+and [`tools/`](tools/) writes and checks them. The comparison of ports, with its entry point, its
+adapters and its run in CI, is not written. This page says what the whole is held to, so that the
+first port and the suite are designed together.
 
 ## What it is held to
 

@@ -281,7 +281,7 @@ surface, which no RFC speaks of; their answers are this README's.
 
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
-| [`beyond-ascii`](beyond-ascii.json) | 161 | Characters beyond ASCII in each part, and after 126 and 127 characters of a name | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
+| [`beyond-ascii`](beyond-ascii.json) | 165 | Characters beyond ASCII in each part, and after 126 and 127 characters of a name | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
 | [`choice-obs-text`](choice-obs-text.json) | 44 | Characters beyond ASCII in a quoted value, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`first-fault`](first-fault.json) | 28 | Texts breaking two rules, refused for the one judged first | this README's order |
@@ -291,10 +291,10 @@ surface, which no RFC speaks of; their answers are this README's.
 | [`options`](options.json) | 185 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused | this README |
 | [`parameters`](parameters.json) | 622 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3 |
 | [`quoted`](quoted.json) | 280 | Every ASCII character quoted and escaped, empty and unclosed strings | RFC 9110 section 5.6.4 |
-| [`restricted-names`](restricted-names.json) | 324 | A `restricted-name` alone: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
+| [`restricted-names`](restricted-names.json) | 326 | A `restricted-name` alone: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 2,654 | | |
+| Total | 2,660 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section
@@ -304,24 +304,12 @@ two agree. The reason and the index are the scan's; the RFCs name neither. The e
 again with `obs-text` admitted, as RFC 9110 admits it: a case on which that changes the verdict is
 written only to `choice-obs-text`.
 
-## Disputed cases
-
-[`../disputed/`](../disputed/) holds the cases on which a port and this suite differ, out of the
-suite until the owner rules. Each states the suite's answer and, in `dispute`, the other.
-
-- `beyond-ascii.json`, 4 cases, and `restricted-names.json`, 2 cases: a name of 127 characters
-  whose last is beyond the Basic Multilingual Plane, 127 code points and 128 UTF-16 units long.
-  Counted in code points, as the contract counts, the answer is `TYPE_CHARACTER`,
-  `SUBTYPE_CHARACTER` or `CHARACTER` at that character; counted in UTF-16 units, as the Java module
-  counts, it is `TYPE_LENGTH`, `SUBTYPE_LENGTH` or `LENGTH`. Both refuse. Which unit a length
-  counts is the owner's to rule (ltr8-io-standards' `docs/case-format.md`).
-
 ## The tools
 
 They are in [`../tools/`](../tools/) and need Python 3.11 or later and nothing else.
 
 ```bash
-python3 conformance/tools/write_cases.py        # writes the families and the disputed cases
+python3 conformance/tools/write_cases.py        # writes the families
 python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
