@@ -1,4 +1,4 @@
-"""Writes the suite's families into ``../cases/`` and its disputed cases into ``../disputed/``.
+"""Writes the suite's families into ``../cases/``.
 
 usage: write_cases.py [--check]
 
@@ -15,9 +15,7 @@ octets are each ``obs-text``) admitted in a quoted string, as RFC 9110 admits it
 as the library reads. A case on which the two differ rests on the library's choice, and is written
 only to a ``choice-`` family.
 
-A length is counted in code points (the contract's rule). A text whose answer would differ if its
-length were counted in UTF-16 units, as a Java or a JavaScript port counts it, is written to
-``../disputed/`` rather than to the suite, with both answers.
+A length is counted in code points (the contract's rule).
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
@@ -129,7 +127,7 @@ def is_tchar(c: str) -> bool:
 
 def scan(units: list[str]):
     """``("accepted",)`` or ``("refused", reason, index)``, the index None where the reason names
-    none. ``units`` are the text's code points, or its UTF-16 units to find a Java port's answer."""
+    none. ``units`` are the text's code points."""
     to = len(units)
     slash = units.index("/") if "/" in units else to
     if slash == to:
@@ -210,27 +208,6 @@ def scan_name(units: list[str]):
     return ("refused", "CHARACTER", refused) if refused >= 0 else ("accepted",)
 
 
-def utf16_units(text: str) -> list[str]:
-    units = []
-    for c in text:
-        if ord(c) > 0xFFFF:
-            v = ord(c) - 0x10000
-            units += [chr(0xD800 + (v >> 10)), chr(0xDC00 + (v & 0x3FF))]
-        else:
-            units.append(c)
-    return units
-
-
-def code_point_index(text: str, unit_index: int) -> int:
-    count = units = 0
-    for c in text:
-        if units >= unit_index:
-            break
-        units += 2 if ord(c) > 0xFFFF else 1
-        count += 1
-    return count
-
-
 # The options, as the README states them.
 
 
@@ -260,12 +237,10 @@ def constraint(options: dict, value: dict) -> str | None:
 
 
 class Writer:
-    """Collects the cases of the suite and the disputed ones, each answer computed as the module's
-    docstring says."""
+    """Collects the cases of the suite, each answer computed as the module's docstring says."""
 
     def __init__(self):
         self.families: list[lc.Family] = []
-        self.disputed: dict[str, list[dict]] = {}
         self.counters: dict[str, int] = {}
 
     def family(self, name: str, about: str) -> list[dict]:
@@ -303,10 +278,7 @@ class Writer:
             again = derive(case["written"])
             if again != value:
                 raise SystemExit(f"{text!r}: the canonical text {case['written']!r} reads to {again!r}")
-        other = scan(utf16_units(text))
-        if other[0] == "refused" and other[2] is not None:
-            other = (other[0], other[1], code_point_index(text, other[2]))
-        self.place(cases, family, case, answer, other, text)
+        cases.append(case)
         return case
 
     def name(self, cases: list[dict], family: str, group: str, text: str) -> dict:
@@ -318,24 +290,8 @@ class Writer:
             case["accepted"] = True
         else:
             case["refused"] = refusal(answer)
-        other = scan_name(utf16_units(text))
-        if other[0] == "refused" and other[2] is not None:
-            other = (other[0], other[1], code_point_index(text, other[2]))
-        self.place(cases, family, case, answer, other, text)
+        cases.append(case)
         return case
-
-    def place(self, cases, family, case, answer, other, text) -> None:
-        if other == answer:
-            cases.append(case)
-            return
-        said = other[1] + (f" at code point {other[2]}" if other[2] is not None else "")
-        case["dispute"] = (
-            f"The contract counts a name's length in code points, and the answer is the case's."
-            f" Counted in UTF-16 units ({len(utf16_units(text))} in the text), as the Java module"
-            f" counts it, the answer is {said}. RFC 6838 section 4.2 settles neither: a name is"
-            " ASCII, and both answers refuse."
-        )
-        self.disputed.setdefault(family, []).append(case)
 
 
 def refusal(answer) -> dict:
@@ -360,9 +316,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     restricted_names(w)
     module_tables(w)
     sampled(w)
-    disputed = [lc.Family(name, f"The cases of {name} whose answer turns on the unit a length is"
-                          " counted in.", cases) for name, cases in w.disputed.items()]  # fmt: skip
-    return w.families, disputed
+    return w.families, []
 
 
 def rfc_examples(w: Writer) -> None:

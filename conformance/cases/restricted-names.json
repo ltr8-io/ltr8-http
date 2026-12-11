@@ -319,8 +319,10 @@
 {"id": "restricted-names.beyond-ascii-long.18", "format": "restricted-name", "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ufffd", "refused": {"reason": "LENGTH"}},
 {"id": "restricted-names.beyond-ascii.19", "format": "restricted-name", "input": "x\ud835\udc00", "refused": {"reason": "CHARACTER", "index": 1}},
 {"id": "restricted-names.beyond-ascii.20", "format": "restricted-name", "input": "\ud835\udc00", "refused": {"reason": "CHARACTER", "index": 0}},
+{"id": "restricted-names.beyond-ascii-long.19", "format": "restricted-name", "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud835\udc00", "refused": {"reason": "CHARACTER", "index": 126}},
 {"id": "restricted-names.beyond-ascii-long.20", "format": "restricted-name", "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud835\udc00", "refused": {"reason": "LENGTH"}},
 {"id": "restricted-names.beyond-ascii.21", "format": "restricted-name", "input": "x\ud83d\ude00", "refused": {"reason": "CHARACTER", "index": 1}},
 {"id": "restricted-names.beyond-ascii.22", "format": "restricted-name", "input": "\ud83d\ude00", "refused": {"reason": "CHARACTER", "index": 0}},
+{"id": "restricted-names.beyond-ascii-long.21", "format": "restricted-name", "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00", "refused": {"reason": "CHARACTER", "index": 126}},
 {"id": "restricted-names.beyond-ascii-long.22", "format": "restricted-name", "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00", "refused": {"reason": "LENGTH"}}
 ]}
