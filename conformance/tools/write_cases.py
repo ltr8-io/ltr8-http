@@ -167,7 +167,7 @@ def scan(units: list[str]):
         name_start = i
         while i < to and is_tchar(units[i]):
             i += 1
-        if i == name_start or i == to or units[i] != "=":
+        if i in (name_start, to) or units[i] != "=":
             return ("refused", "PARAMETER_NAME", i)
         name = "".join(units[name_start:i]).lower()
         i += 1
@@ -181,7 +181,7 @@ def scan(units: list[str]):
                 if c == '"':
                     break
                 if c == "\\":
-                    if j + 1 >= to or not ("\t" == units[j + 1] or " " <= units[j + 1] <= "~"):
+                    if j + 1 >= to or not (units[j + 1] == "\t" or " " <= units[j + 1] <= "~"):
                         return ("refused", "QUOTED_PAIR", j)
                     j += 2
                     continue
@@ -228,7 +228,9 @@ def constraint(options: dict, value: dict) -> str | None:
     if types and value["type"] not in types:
         return "types"
     suffixes = [s.lower() for s in options.get("suffixes", [])]
-    if suffixes and not any(value["subtype"] == s or value["subtype"].endswith("+" + s) for s in suffixes):
+    if suffixes and not any(
+        value["subtype"] == s or value["subtype"].endswith("+" + s) for s in suffixes
+    ):
         return "suffixes"
     return None
 
@@ -277,7 +279,9 @@ class Writer:
             case["written"] = canonical(value)
             again = derive(case["written"])
             if again != value:
-                raise SystemExit(f"{text!r}: the canonical text {case['written']!r} reads to {again!r}")
+                raise SystemExit(
+                    f"{text!r}: the canonical text {case['written']!r} reads to {again!r}"
+                )
         cases.append(case)
         return case
 
@@ -320,8 +324,11 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
 
 
 def rfc_examples(w: Writer) -> None:
-    cases = w.family("rfc-examples", "The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write"
-                     " as examples, and types registered by RFCs, read and written canonically.")
+    cases = w.family(
+        "rfc-examples",
+        "The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write"
+        " as examples, and types registered by RFCs, read and written canonically.",
+    )
     for text in [
         # RFC 9110 section 8.3.1: four spellings of one media type.
         "text/html;charset=utf-8", 'Text/HTML;Charset="utf-8"', 'text/html; charset="utf-8"',
@@ -353,13 +360,16 @@ def rfc_examples(w: Writer) -> None:
         "font/woff2", "audio/ogg", "video/mp4", "application/sdp", "text/csv; header=present",
         "text/markdown; charset=UTF-8; variant=CommonMark", "multipart/form-data; boundary=AaB03x",
         "application/x-www-form-urlencoded", "text/event-stream", "application/http; msgtype=request",
-    ]:
+    ]:  # fmt: skip
         w.read(cases, "rfc-examples", "example", text)
 
 
 def names(w: Writer) -> None:
-    cases = w.family("names", "Every ASCII character first and later in the type and the subtype,"
-                     " and every length about RFC 6838 section 4.2's 127.")
+    cases = w.family(
+        "names",
+        "Every ASCII character first and later in the type and the subtype,"
+        " and every length about RFC 6838 section 4.2's 127.",
+    )
     for c in ASCII:
         if c != "/":
             w.read(cases, "names", "type-first", c + "ext/plain")
@@ -389,18 +399,23 @@ def names(w: Writer) -> None:
 
 
 def media_ranges(w: Writer) -> None:
-    cases = w.family("media-ranges", "Accept's media ranges, which are no media type, and the star"
-                     " beside other characters.")
+    cases = w.family(
+        "media-ranges",
+        "Accept's media ranges, which are no media type, and the star beside other characters.",
+    )
     for text in ["*/*", "text/*", "*/html", "*/*;q=0.8", "text/*; q=0.3", "audio/*; q=0.2", "*/* ",
                  "text/* ", "*", "**/*", "*/**", "text/*html", "text/h*", "*text/html", "t*/html",
-                 "*/", "/*", "text/*;", "text/*\t;a=b", "*/*;a", "text/x*", "*/*\t"]:
+                 "*/", "/*", "text/*;", "text/*\t;a=b", "*/*;a", "text/x*", "*/*\t"]:  # fmt: skip
         w.read(cases, "media-ranges", "range", text)
 
 
 def parameters(w: Writer) -> None:
-    cases = w.family("parameters", "RFC 9110 section 8.3.1's parameters: whitespace about each ';',"
-                     " empty parameters, every ASCII character in a name and a token value, names"
-                     " and values missing, and names repeated.")
+    cases = w.family(
+        "parameters",
+        "RFC 9110 section 8.3.1's parameters: whitespace about each ';',"
+        " empty parameters, every ASCII character in a name and a token value, names"
+        " and values missing, and names repeated.",
+    )
     for before in ["", " ", "\t", "  ", " \t "]:
         for after in ["", " ", "\t", " \t"]:
             w.read(cases, "parameters", "whitespace", f"text/plain{before};{after}a=b")
@@ -410,7 +425,7 @@ def parameters(w: Writer) -> None:
                  "text/plain; ;a=b", "text/plain ; ; ", "text/plain;\t;\t", "text/plain;;;;;;",
                  "text/plain ;", "text/plain\t;a=b", "text/plain a=b", "text/plain,a=b", "text/plain;a=b,c=d",
                  "text/plain;a=b c=d", "text/plain;a=b;c=d ;e=f", "text/plain;a= b", "text/plain;a =b",
-                 "text/plain; a=b", "text/plain;a=b\t", "text/plain\r\n;a=b", "text/plain;a=b\r\n"]:
+                 "text/plain; a=b", "text/plain;a=b\t", "text/plain\r\n;a=b", "text/plain;a=b\r\n"]:  # fmt: skip
         w.read(cases, "parameters", "separators", text)
     for c in ASCII:
         w.read(cases, "parameters", "name-first", f"text/plain;{c}a=b")
@@ -420,12 +435,12 @@ def parameters(w: Writer) -> None:
     for text in ["text/plain;a", "text/plain;a=", "text/plain;a=;b=c", "text/plain;=b", "text/plain;=",
                  "text/plain;a b=c", "text/plain;a=\t", "text/plain;a= ", "text/plain;charset",
                  "text/plain;a;b=c", "text/plain;a==b", "text/plain;a=b=c", "text/plain;a=\"\"",
-                 "text/plain;a=''"]:
+                 "text/plain;a=''"]:  # fmt: skip
         w.read(cases, "parameters", "missing", text)
     for text in ["text/plain;a=1;a=2", "text/plain;a=1;A=2", "text/plain;Charset=a;charset=b",
                  "text/plain;a=1;b=2;a=1", "text/plain;a=\"1\";a=1", "text/plain;a=1;b=2;c=3;B=4",
                  "text/plain;a=1;a=", "text/plain;a=1;a=\"x", "text/plain;ab=1;a=2;b=3",
-                 "text/plain;a=1 ;  a=2"]:
+                 "text/plain;a=1 ;  a=2"]:  # fmt: skip
         w.read(cases, "parameters", "repeated", text)
     for n in (1, 2, 20):
         w.read(cases, "parameters", "many", "text/plain" + "".join(f";p{i}=v{i}" for i in range(n)))
@@ -433,8 +448,11 @@ def parameters(w: Writer) -> None:
 
 
 def quoted(w: Writer) -> None:
-    cases = w.family("quoted", "RFC 9110 section 5.6.4's quoted strings: every ASCII character quoted"
-                     " and escaped, empty and unclosed strings, and what may follow one.")
+    cases = w.family(
+        "quoted",
+        "RFC 9110 section 5.6.4's quoted strings: every ASCII character quoted"
+        " and escaped, empty and unclosed strings, and what may follow one.",
+    )
     for c in ASCII:
         w.read(cases, "quoted", "character", f'text/plain;a="x{c}y"')
         w.read(cases, "quoted", "pair", f'text/plain;a="x\\{c}y"')
@@ -443,17 +461,20 @@ def quoted(w: Writer) -> None:
                  'text/plain;a="a" ;b=c', 'text/plain;a="a";b="b"', 'text/plain;a="a"  ', 'text/plain;a="a""b"',
                  'text/plain;a=x"y"', 'text/plain;a="x"y"', 'text/plain;a="; b=c"', 'text/plain;a="a=b"',
                  'text/plain;a=" "', 'text/plain;a="\t"', 'text/plain;a="\\\t"', 'text/plain;a="\\ "',
-                 'text/plain;"a"=b', 'text/plain;a="token"', 'text/plain;a="tok en"', 'text/plain;a="\\t"']:
+                 'text/plain;"a"=b', 'text/plain;a="token"', 'text/plain;a="tok en"', 'text/plain;a="\\t"']:  # fmt: skip
         w.read(cases, "quoted", "forms", text)
 
 
 def beyond_ascii(w: Writer) -> None:
-    cases = w.family("beyond-ascii", "Characters beyond ASCII in the type, the subtype, a parameter's"
-                     " name and its token value, refused where each stands.")
+    cases = w.family(
+        "beyond-ascii",
+        "Characters beyond ASCII in the type, the subtype, a parameter's"
+        " name and its token value, refused where each stands.",
+    )
     for c in BEYOND_ASCII:
         for text in [c + "ext/plain", "te" + c + "t/plain", "text/" + c + "lain", "text/pl" + c + "in",
                      f"text/plain;{c}=b", f"text/plain;a{c}=b", f"text/plain;a={c}", f"text/plain;a=b{c}",
-                     f"text/plain{c}", f"text/plain;a=b{c};c=d", f"text{c}/plain"]:
+                     f"text/plain{c}", f"text/plain;a=b{c};c=d", f"text{c}/plain"]:  # fmt: skip
             w.read(cases, "beyond-ascii", "where", text)
     for n in (126, 127):
         for c in BEYOND_ASCII:
@@ -462,19 +483,25 @@ def beyond_ascii(w: Writer) -> None:
 
 
 def first_fault(w: Writer) -> None:
-    cases = w.family("first-fault", "Texts breaking two rules, refused for the one the README judges"
-                     " first: the slash, a media range, the type, the subtype, then each parameter.")
+    cases = w.family(
+        "first-fault",
+        "Texts breaking two rules, refused for the one the README judges"
+        " first: the slash, a media range, the type, the subtype, then each parameter.",
+    )
     for text in ["*/*;a", "-/*", "*/-", "text/* ", "/*", "*/" + "x" * 128, "x" * 128 + "/*",
                  "-" + "x" * 127 + "/plain", "-ext/-lain", "/-lain", "-ext/", "text/;a", "text/-;a",
                  "text/plain;a ;a=", "text/plain;a=b;a=b x", "text/plain;a=\"x;a=b", "text/plain;a=1;a=\"x",
                  "text/plain;a=1;a=\"x\\\u00e9\"", "text/plain;a=1;a=\"\u00e9\"", "text/plain;a=b;c=d;a", "text/plain;=b;a=b", "texthtml;*",
-                 "te xt/ht ml", "text/ht ml;a", "text /plain", "text/ plain", " text/plain", "text\t/plain"]:
+                 "te xt/ht ml", "text/ht ml;a", "text /plain", "text/ plain", " text/plain", "text\t/plain"]:  # fmt: skip
         w.read(cases, "first-fault", "order", text)
 
 
 def obs_text(w: Writer) -> None:
-    cases = w.family("choice-obs-text", "Characters beyond ASCII in a quoted value, alone and escaped,"
-                     " refused: RFC 9110 section 5.6.4 admits obs-text there, and this library does not.")
+    cases = w.family(
+        "choice-obs-text",
+        "Characters beyond ASCII in a quoted value, alone and escaped,"
+        " refused: RFC 9110 section 5.6.4 admits obs-text there, and this library does not.",
+    )
     for c in BEYOND_ASCII:
         w.read(cases, "choice-obs-text", "quoted", f'text/plain;a="{c}"')
         w.read(cases, "choice-obs-text", "quoted", f'text/plain;a="x{c}y"')
@@ -483,9 +510,12 @@ def obs_text(w: Writer) -> None:
 
 
 def canonical_text(w: Writer) -> None:
-    cases = w.family("choice-canonical-text", "Spellings of one media type written as the one"
-                     " canonical text: names in lower case, parameters sorted, the charset folded,"
-                     " a value as a token where it is one.")
+    cases = w.family(
+        "choice-canonical-text",
+        "Spellings of one media type written as the one"
+        " canonical text: names in lower case, parameters sorted, the charset folded,"
+        " a value as a token where it is one.",
+    )
     for text in ["TEXT/PLAIN", "Text/Plain;A=B", "text/plain;B=2;a=1", "text/plain;b=2;A=1;c=3",
                  'text/plain;a="b"', 'text/plain;a="B"', 'text/plain;charset="UTF-8"', "text/plain;CHARSET=Utf-8",
                  "text/plain;charset=ISO-8859-1;Format=Flowed", 'text/plain;a="b c"', 'text/plain;a="b\\"c"',
@@ -494,29 +524,37 @@ def canonical_text(w: Writer) -> None:
                  'text/plain;a="x?y"', 'text/plain;a="x=y"', 'text/plain;a="x{y}"', 'text/plain;a="x[y]"',
                  'text/plain;a="x<y>"', 'text/plain;a="!#$%&\'*+-.^_`|~"', "text/plain ; a=b ; c=d",
                  "text/plain;~=1;!=2;a=3;A1=4;_=5;`=6;0=7", "Application/LD+JSON", "application/A+B+JSON",
-                 "text/plain;boundary=AbC", "text/plain;Boundary=\"AbC\"", "text/plain;\tA=\"\tb\t\""]:
+                 "text/plain;boundary=AbC", "text/plain;Boundary=\"AbC\"", "text/plain;\tA=\"\tb\t\""]:  # fmt: skip
         w.read(cases, "choice-canonical-text", "spelling", text)
 
 
 def options(w: Writer) -> None:
-    cases = w.family("options", "The options allow_parameters, types and suffixes, alone and"
-                     " together, judged in that order after the text, and options that build no parser.")
+    cases = w.family(
+        "options",
+        "The options allow_parameters, types and suffixes, alone and"
+        " together, judged in that order after the text, and options that build no parser.",
+    )
     texts = ["text/html", "text/html;charset=utf-8", "text/html;", "text/html; ;", "image/svg+xml",
              "application/json", "application/ld+json", "Application/LD+JSON", "application/jsonx",
              "application/xjson", "application/a+json+xml", "application/json+xml;q=1", "text/json",
-             "application/+json", "application/a+", "TEXT/PLAIN"]
+             "application/+json", "application/a+", "TEXT/PLAIN"]  # fmt: skip
     sets = [{"allow_parameters": False}, {"allow_parameters": True}, {"types": ["Text", "image"]},
             {"types": ["application"]}, {"suffixes": ["JSON"]}, {"suffixes": ["json", "xml"]},
             {"allow_parameters": False, "types": ["application"], "suffixes": ["json", "xml"]},
-            {"types": ["text"], "suffixes": ["json"]}, {"allow_parameters": False, "types": ["image"]}]
+            {"types": ["text"], "suffixes": ["json"]}, {"allow_parameters": False, "types": ["image"]}]  # fmt: skip
     for opts in sets:
         for text in texts:
             w.read(cases, "options", "admits", text, opts)
     for text in ["text/*;a=b", "text/html;a", "texthtml", "text/plain ", "Application/LD+YAML"]:
-        w.read(cases, "options", "syntax-first", text,
-               {"allow_parameters": False, "types": ["application"], "suffixes": ["json"]})
+        w.read(
+            cases,
+            "options",
+            "syntax-first",
+            text,
+            {"allow_parameters": False, "types": ["application"], "suffixes": ["json"]},
+        )
     for opts in [{"types": ["x" * 127]}, {"types": ["vnd.a-b_c"]}, {"types": ["a+b"]},
-                 {"suffixes": ["x" * 127]}, {"types": ["X!#$&-^_.+"]}]:
+                 {"suffixes": ["x" * 127]}, {"types": ["X!#$&-^_.+"]}]:  # fmt: skip
         assert builds(opts)
         w.read(cases, "options", "names", "a+b/c", opts)
         w.read(cases, "options", "names", "x" * 127 + "/" + "x" * 127, opts)
@@ -524,25 +562,40 @@ def options(w: Writer) -> None:
         for key in ("types", "suffixes"):
             opts = {key: ["text", name]} if key == "types" else {key: [name]}
             assert not builds(opts)
-            cases.append({"id": w.next_id("options", f"refused-{key}"), "format": "media-type",
-                          "options": opts, "refused": {"options": True}})
+            cases.append(
+                {
+                    "id": w.next_id("options", f"refused-{key}"),
+                    "format": "media-type",
+                    "options": opts,
+                    "refused": {"options": True},
+                }
+            )
     for suffix in ["ld+json", "+json", "a+b;", "json+"]:
         opts = {"suffixes": [suffix]}
         assert not builds(opts)
-        cases.append({"id": w.next_id("options", "refused-plus"), "format": "media-type", "options": opts,
-                      "refused": {"options": True}})
+        cases.append(
+            {
+                "id": w.next_id("options", "refused-plus"),
+                "format": "media-type",
+                "options": opts,
+                "refused": {"options": True},
+            }
+        )
 
 
 def restricted_names(w: Writer) -> None:
-    cases = w.family("restricted-names", "RFC 6838 section 4.2's restricted-name judged alone: every"
-                     " ASCII character first and later, every length about 127, and names beyond ASCII.")
+    cases = w.family(
+        "restricted-names",
+        "RFC 6838 section 4.2's restricted-name judged alone: every"
+        " ASCII character first and later, every length about 127, and names beyond ASCII.",
+    )
     for c in ASCII:
         w.name(cases, "restricted-names", "first", c + "x")
         w.name(cases, "restricted-names", "later", "x" + c)
     for n in (0, 1, 126, 127, 128, 200):
         w.name(cases, "restricted-names", "length", "a" * n)
     for text in ["a", "text", "vnd.a-b_c", "a+b", "X!#$&-^_.+", "-a", "+a", ".a", "*", "a/b", "a;b", "a b",
-                 "a=b", "t\u00e9xt", "ld+json", "json", "a.b.c", "0", "9z", "Z"]:
+                 "a=b", "t\u00e9xt", "ld+json", "json", "a.b.c", "0", "9z", "Z"]:  # fmt: skip
         w.name(cases, "restricted-names", "module", text)
     for c in BEYOND_ASCII:
         w.name(cases, "restricted-names", "beyond-ascii", "x" + c)
@@ -552,8 +605,11 @@ def restricted_names(w: Writer) -> None:
 
 
 def module_tables(w: Writer) -> None:
-    cases = w.family("module-tables", "The texts the Java module's SyntaxReasonTest, MediaTypeTest"
-                     " and ConfigurableParserTest state, each answered here by the grammar and the README.")
+    cases = w.family(
+        "module-tables",
+        "The texts the Java module's SyntaxReasonTest, MediaTypeTest"
+        " and ConfigurableParserTest state, each answered here by the grammar and the README.",
+    )
     long = "x" * 128
     for text in ["texthtml", "", "*/*", "*/html", "text/*", "/html", long + "/html", "-text/html", "te xt/html",
                  "t\u00e9xt/html", "text/", "text/;a=b", "text/" + long, "text/.html", "text/h\u00e9tml",
@@ -565,16 +621,19 @@ def module_tables(w: Writer) -> None:
                  "text/plain;a=1;b=2", 'text/plain;title="a b\\"c"', "text/html; ", "text/html;;a=b",
                  "x/" + "y" * 127, "text/html;charset=utf-8", "text/html;charset=UTF-8",
                  'Text/HTML;Charset="utf-8"', 'text/html; charset="utf-8"', "text/html ; charset=utf-8",
-                 "multipart/form-data;boundary=abc", "text/plain;b=2;a=1", 'text/plain;title=""']:
+                 "multipart/form-data;boundary=abc", "text/plain;b=2;a=1", 'text/plain;title=""']:  # fmt: skip
         w.read(cases, "module-tables", "media-type", text)
 
 
 def sampled(w: Writer) -> None:
-    cases = w.family("sampled", "Texts drawn at random from names, separators, whitespace,"
-                     " parameters and quoted strings, seeded so that every run draws the same.")
+    cases = w.family(
+        "sampled",
+        "Texts drawn at random from names, separators, whitespace,"
+        " parameters and quoted strings, seeded so that every run draws the same.",
+    )
     rng = random.Random(9110)
     pieces = ["text", "plain", "a", "x-y", "vnd.a+json", "*", "/", ";", " ", "\t", "=", '"', "\\", "b",
-              "charset", "UTF-8", "q=0.5", '"a b"', ",", "-", "+", ".", "(", "\u00e9", "Z9", "%", "''"]
+              "charset", "UTF-8", "q=0.5", '"a b"', ",", "-", "+", ".", "(", "\u00e9", "Z9", "%", "''"]  # fmt: skip
     for _ in range(300):
         parts = [rng.choice(["text", "application", "image", "x", "A1"])]
         parts.append(rng.choice(["/", "/", "/", ""]))
