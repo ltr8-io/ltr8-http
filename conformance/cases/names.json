@@ -1,4 +1,4 @@
-{"family": "names", "about": "Every ASCII character first and later in the type and the subtype, and every length about RFC 6838 section 4.2's 127.", "cases": [
+{"family": "names", "about": "Every ASCII character first and later in the type and the subtype, and every length about 127, each name read as RFC 6838 section 4.2's restricted-name and not as RFC 9110's token.", "cases": [
 {"id": "names.type-first.1", "format": "media-type", "input": "\u0000ext/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 0}},
 {"id": "names.type-later.1", "format": "media-type", "input": "te\u0000t/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 2}},
 {"id": "names.subtype-first.1", "format": "media-type", "input": "text/\u0000lain", "refused": {"reason": "SUBTYPE_CHARACTER", "index": 5}},

@@ -13,7 +13,9 @@ verdict and the value; a disagreement stops the writer, since one of them is wro
 ``derive`` answers twice more: once with ``obs-text`` (any character beyond ASCII, whose UTF-8
 octets are each ``obs-text``) admitted in a quoted string, as RFC 9110 admits it, and once without,
 as the library reads. A case on which the two differ rests on the library's choice, and is written
-only to a ``choice-`` family.
+only to a ``choice-`` family. ``derive`` answers again for each choice the library makes between
+RFC 9110 and RFC 6838, each the other way (``ALTERNATIVES``): a case it changes rests on that
+choice, and ``choices`` gives its id to the README's table of choices, which ``check.py`` holds.
 
 A length is counted in code points (the contract's rule).
 
@@ -52,29 +54,38 @@ TOKEN = r"[A-Za-z0-9!#$%&'*+.^_`|~\-]+"
 OWS = r"[ \t]*"
 
 
-def grammar(obs_text: bool):
-    obs = "\u0080-\U0010ffff" if obs_text else ""
+def grammar(obs: str = "", names: str = RESTRICTED_NAME, parameter_names: str = TOKEN):
+    """The media type's grammar, ``obs`` the characters beyond ASCII a quoted string admits, and
+    ``names`` and ``parameter_names`` the grammars of the type and subtype and of a parameter's
+    name."""
     qdtext = rf"[\t \x21\x23-\x5b\x5d-\x7e{obs}]"
     pair = rf"\\[\t\x20-\x7e{obs}]"
     quoted = rf'"(?:{qdtext}|{pair})*"'
-    parameter = rf"({TOKEN})=({TOKEN}|{quoted})"
+    parameter = rf"({parameter_names})=({TOKEN}|{quoted})"
     step = re.compile(rf"{OWS};{OWS}(?:{parameter})?", re.DOTALL)
-    whole = re.compile(
-        rf"({RESTRICTED_NAME})/({RESTRICTED_NAME})((?:{OWS};{OWS}(?:{parameter})?)*)", re.DOTALL
-    )
+    whole = re.compile(rf"({names})/({names})((?:{OWS};{OWS}(?:{parameter})?)*)", re.DOTALL)
     return whole, step
 
 
-STRICT = grammar(obs_text=False)
-RFC = grammar(obs_text=True)
+STRICT = grammar()
+RFC = grammar(obs="\u0080-\U0010ffff")
+# The option the owner has recorded and not built: obs-text read as one character an octet, so
+# U+0080 to U+00FF admitted in a quoted string and after a backslash, and nothing above.
+LATIN_1 = grammar(obs="\u0080-\u00ff")
+# Each choice the library makes between RFC 9110 and RFC 6838, made the other way.
+TOKEN_NAMES = grammar(names=TOKEN)
+RESTRICTED_PARAMETER_NAMES = grammar(parameter_names=RESTRICTED_NAME)
 
 
-def derive(text: str, rfc: bool = False):
-    """The value the grammar reads ``text`` to, or None where it is no media type."""
-    whole, step = RFC if rfc else STRICT
+def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, folded: bool = True):
+    """The value the grammar reads ``text`` to, or None where it is no media type. ``rules`` is
+    another grammar, ``repeated`` admits a parameter named twice, the last kept, and ``folded``
+    false keeps the names and ``charset``'s value as written."""
+    whole, step = rules or (RFC if rfc else STRICT)
     m = whole.fullmatch(text)
     if not m:
         return None
+    fold = str.lower if folded else str
     parameters: dict[str, str] = {}
     rest, at = m.group(3), 0
     while at < len(rest):
@@ -82,15 +93,31 @@ def derive(text: str, rfc: bool = False):
         at = s.end()
         if s.group(1) is None:
             continue
-        name, raw = s.group(1).lower(), s.group(2)
-        if name in parameters:
+        name, raw = fold(s.group(1)), s.group(2)
+        if s.group(1).lower() in {n.lower() for n in parameters} and not repeated:
             return None
         value = re.sub(r"\\(.)", r"\1", raw[1:-1], flags=re.DOTALL) if raw.startswith('"') else raw
-        parameters[name] = value.lower() if name == "charset" else value
-    value = {"type": m.group(1).lower(), "subtype": m.group(2).lower(), "parameters": parameters}
+        parameters[name] = fold(value) if name.lower() == "charset" else value
+    value = {"type": fold(m.group(1)), "subtype": fold(m.group(2)), "parameters": parameters}
     if "+" in value["subtype"]:
         value["suffix"] = value["subtype"].rsplit("+", 1)[1]
     return value
+
+
+# The choices the README lists, each the question whether a case's answer rests on it.
+ALTERNATIVES = {
+    "type-subtype": lambda text: verdict_moves(text, derive(text, rules=TOKEN_NAMES)),
+    "parameter-name": lambda text: verdict_moves(
+        text, derive(text, rules=RESTRICTED_PARAMETER_NAMES)
+    ),
+    "repeated-name": lambda text: verdict_moves(text, derive(text, repeated=True)),
+    "empty-suffix": lambda text: (derive(text) or {}).get("suffix") == "",
+    "folded": lambda text: derive(text) is not None and derive(text) != derive(text, folded=False),
+}
+
+
+def verdict_moves(text: str, other) -> bool:
+    return (derive(text) is None) != (other is None)
 
 
 def canonical(value: dict) -> str:
@@ -212,6 +239,9 @@ def scan_name(units: list[str]):
 
 
 def builds(options: dict) -> bool:
+    # A list is the set it holds: an empty one admits nothing, and no parser is made with it.
+    if any(key in options and not options[key] for key in ("types", "suffixes")):
+        return False
     for name in options.get("types", []):
         if scan_name(list(name))[0] != "accepted":
             return False
@@ -290,10 +320,7 @@ class Writer:
         if (answer[0] == "accepted") != bool(re.fullmatch(RESTRICTED_NAME, text, re.DOTALL)):
             raise SystemExit(f"{text!r}: the scan answers {answer}, the grammar the other")
         case = {"id": self.next_id(family, group), "format": "restricted-name", "input": text}
-        if answer[0] == "accepted":
-            case["accepted"] = True
-        else:
-            case["refused"] = refusal(answer)
+        case["accepted"] = answer[0] == "accepted"
         cases.append(case)
         return case
 
@@ -367,8 +394,9 @@ def rfc_examples(w: Writer) -> None:
 def names(w: Writer) -> None:
     cases = w.family(
         "names",
-        "Every ASCII character first and later in the type and the subtype,"
-        " and every length about RFC 6838 section 4.2's 127.",
+        "Every ASCII character first and later in the type and the subtype, and every length"
+        " about 127, each name read as RFC 6838 section 4.2's restricted-name and not as RFC 9110's"
+        " token.",
     )
     for c in ASCII:
         if c != "/":
@@ -405,16 +433,20 @@ def media_ranges(w: Writer) -> None:
     )
     for text in ["*/*", "text/*", "*/html", "*/*;q=0.8", "text/*; q=0.3", "audio/*; q=0.2", "*/* ",
                  "text/* ", "*", "**/*", "*/**", "text/*html", "text/h*", "*text/html", "t*/html",
-                 "*/", "/*", "text/*;", "text/*\t;a=b", "*/*;a", "text/x*", "*/*\t"]:  # fmt: skip
+                 "*/", "/*", "text/*;", "text/*\t;a=b", "*/*;a", "text/x*", "*/*\t",
+                 # A type beyond ASCII, in the Basic Multilingual Plane and beyond it, before the
+                 # subtype's star: a range is judged first, so the index follows that character.
+                 "\u00e9/*", "\U0001f600/*"]:  # fmt: skip
         w.read(cases, "media-ranges", "range", text)
 
 
 def parameters(w: Writer) -> None:
     cases = w.family(
         "parameters",
-        "RFC 9110 section 8.3.1's parameters: whitespace about each ';',"
-        " empty parameters, every ASCII character in a name and a token value, names"
-        " and values missing, and names repeated.",
+        "RFC 9110 section 8.3.1's parameters: whitespace about each ';', empty parameters, every"
+        " ASCII character in a name, read as RFC 9110's token and not RFC 6838's restricted-name,"
+        " and in a token value, names and values missing, and names repeated, refused by RFC 6838"
+        " section 4.3.",
     )
     for before in ["", " ", "\t", "  ", " \t "]:
         for after in ["", " ", "\t", " \t"]:
@@ -492,7 +524,9 @@ def first_fault(w: Writer) -> None:
                  "-" + "x" * 127 + "/plain", "-ext/-lain", "/-lain", "-ext/", "text/;a", "text/-;a",
                  "text/plain;a ;a=", "text/plain;a=b;a=b x", "text/plain;a=\"x;a=b", "text/plain;a=1;a=\"x",
                  "text/plain;a=1;a=\"x\\\u00e9\"", "text/plain;a=1;a=\"\u00e9\"", "text/plain;a=b;c=d;a", "text/plain;=b;a=b", "texthtml;*",
-                 "te xt/ht ml", "text/ht ml;a", "text /plain", "text/ plain", " text/plain", "text\t/plain"]:  # fmt: skip
+                 "te xt/ht ml", "text/ht ml;a", "text /plain", "text/ plain", " text/plain", "text\t/plain",
+                 # A quoted value never closed, holding a character it may not: met first, from the left.
+                 'a/b;c="\u00e9']:  # fmt: skip
         w.read(cases, "first-fault", "order", text)
 
 
@@ -581,13 +615,23 @@ def options(w: Writer) -> None:
                 "refused": {"options": True},
             }
         )
+    for opts in [{"types": []}, {"suffixes": []}]:
+        assert not builds(opts)
+        cases.append(
+            {
+                "id": w.next_id("options", "refused-empty"),
+                "format": "media-type",
+                "options": opts,
+                "refused": {"options": True},
+            }
+        )
 
 
 def restricted_names(w: Writer) -> None:
     cases = w.family(
         "restricted-names",
-        "RFC 6838 section 4.2's restricted-name judged alone: every"
-        " ASCII character first and later, every length about 127, and names beyond ASCII.",
+        "Whether a text is RFC 6838 section 4.2's restricted-name, judged alone: every ASCII"
+        " character first and later, every length about 127, and names beyond ASCII.",
     )
     for c in ASCII:
         w.name(cases, "restricted-names", "first", c + "x")
@@ -607,8 +651,8 @@ def restricted_names(w: Writer) -> None:
 def module_tables(w: Writer) -> None:
     cases = w.family(
         "module-tables",
-        "The texts the Java module's SyntaxReasonTest, MediaTypeTest"
-        " and ConfigurableParserTest state, each answered here by the grammar and the README.",
+        "Texts first stated in one port's own test tables, of which no port is the reference:"
+        " each is answered here by the grammar and the README.",
     )
     long = "x" * 128
     for text in ["texthtml", "", "*/*", "*/html", "text/*", "/html", long + "/html", "-text/html", "te xt/html",
@@ -653,6 +697,36 @@ def sampled(w: Writer) -> None:
         if (derive(text) is None) != (derive(text, rfc=True) is None):
             continue
         w.read(cases, family, "drawn", text)
+
+
+def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
+    """The ids of the cases outside the ``choice-`` families whose answer each choice the README
+    lists decides: read the other way, the verdict, or the value accepted, differs."""
+    found: dict[str, list[str]] = {name: [] for name in ALTERNATIVES}
+    for family in suite:
+        if family.name.startswith("choice-"):
+            continue
+        for case in family.cases:
+            if case["format"] != "media-type" or "input" not in case:
+                continue
+            for name, rests in ALTERNATIVES.items():
+                valued = name in ("empty-suffix", "folded")
+                if (not valued or "accepted" in case) and rests(case["input"]):
+                    found[name].append(case["id"])
+    return found
+
+
+def latin_1_moves(suite: list[lc.Family]) -> list[str]:
+    """The ids of the cases the recorded option would move: obs-text read as one character an
+    octet."""
+    return [
+        case["id"]
+        for family in suite
+        for case in family.cases
+        if case["format"] == "media-type"
+        and "input" in case
+        and verdict_moves(case["input"], derive(case["input"], rules=LATIN_1))
+    ]
 
 
 if __name__ == "__main__":
