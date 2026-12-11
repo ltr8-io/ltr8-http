@@ -1,4 +1,4 @@
-{"family": "parameters", "about": "RFC 9110 section 8.3.1's parameters: whitespace about each ';', empty parameters, every ASCII character in a name and a token value, names and values missing, and names repeated.", "cases": [
+{"family": "parameters", "about": "RFC 9110 section 8.3.1's parameters: whitespace about each ';', empty parameters, every ASCII character in a name, read as RFC 9110's token and not RFC 6838's restricted-name, and in a token value, names and values missing, and names repeated, refused by RFC 6838 section 4.3.", "cases": [
 {"id": "parameters.whitespace.1", "format": "media-type", "input": "text/plain;a=b", "accepted": {"parameters": {"a": "b"}, "subtype": "plain", "type": "text"}, "written": "text/plain;a=b"},
 {"id": "parameters.whitespace-end.1", "format": "media-type", "input": "text/plain;a=b", "accepted": {"parameters": {"a": "b"}, "subtype": "plain", "type": "text"}, "written": "text/plain;a=b"},
 {"id": "parameters.whitespace-empty.1", "format": "media-type", "input": "text/plain;", "accepted": {"parameters": {}, "subtype": "plain", "type": "text"}, "written": "text/plain"},

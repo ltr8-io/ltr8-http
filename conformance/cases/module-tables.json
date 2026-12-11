@@ -1,4 +1,4 @@
-{"family": "module-tables", "about": "The texts the Java module's SyntaxReasonTest, MediaTypeTest and ConfigurableParserTest state, each answered here by the grammar and the README.", "cases": [
+{"family": "module-tables", "about": "Texts first stated in one port's own test tables, of which no port is the reference: each is answered here by the grammar and the README.", "cases": [
 {"id": "module-tables.media-type.1", "format": "media-type", "input": "texthtml", "refused": {"reason": "NO_SLASH"}},
 {"id": "module-tables.media-type.2", "format": "media-type", "input": "", "refused": {"reason": "NO_SLASH"}},
 {"id": "module-tables.media-type.3", "format": "media-type", "input": "*/*", "refused": {"reason": "MEDIA_RANGE", "index": 0}},

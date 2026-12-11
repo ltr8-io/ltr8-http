@@ -7,10 +7,22 @@ first sections are the contract every ltr8 hub's suite shares, held byte for byt
 ltr8-io-standards' `docs/case-format.md`; the later ones are this hub's formats, options, values,
 reasons and families.
 
-A port reads the suite at a hub commit it pins. Until the library moves to its ports, the TSON
-implementations, which build it first, read this directory from a sibling checkout.
+A port reads the suite at a pinned commit of this hub, or a checkout the hub's checker has
+passed.
+
+The cases are written to version 2 of the case format.
 
 <!-- common: begin -->
+## The version
+
+This is version 2 of the case format. The version is raised when a reader written to the last one
+would misread a case. The hub's README states the version its cases are written to on a line of
+its own, before this contract, reading exactly `The cases are written to version N of the case
+format.`, and the hub's checker holds that line to the version it checks. A reader states the
+versions it reads. It finds that line first, and a suite with no such line, or of a version it
+does not read, is refused as a fault whose message names the version found and the versions the
+reader reads; no case of it is judged.
+
 ## Discovery
 
 The suite is every regular file in this directory whose name ends in `.json`, matched
@@ -26,8 +38,8 @@ A file is ASCII alone: every byte is a printable ASCII character (0x20 to 0x7E) 
 (0x0A), and there is no byte order mark. It is strict JSON (RFC 8259): no object holds a key
 twice, no number is `NaN` or `Infinity`, and nothing follows the object but its final line feed.
 `null` appears nowhere. A reader's JSON parser may keep the last of a repeated key, so a reader is
-not asked to catch one: the hub's own checker does, and a port reads a pinned commit that passed
-it.
+not asked to catch one: the hub's own checker does, and a port reads a pinned commit, or a checkout
+the hub's checker has passed.
 
 A file is one JSON object with exactly these keys:
 
@@ -67,7 +79,11 @@ A case is a JSON object with these keys, in this order:
   reads a text to a value, writes a value as text, or both.
 - `options`: absent, or an object of the options the question is asked under, each named and
   valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case).
+  name is unset. Which reads the question is asked of follows from it (Judging a case). An
+  option whose value is a list is the set the list holds, never a way of saying the option is
+  unset. A list this README says admits what it holds admits nothing when it is empty, so no
+  parser is made with it and the case refuses the options; a list that excludes what it holds
+  excludes nothing when it is empty, and the parser is made as the options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -83,21 +99,26 @@ A case is a JSON object with these keys, in this order:
   - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
     zero or more. With `input` or `octets`, the port refuses the text with its syntax refusal, of
     that reason, at that index, and `index` is absent exactly where this README says the reason
-    names no position. With `value`, the port's writer refuses the value with its refusal of that
-    reason, and `index` is absent: a value has no position.
+    names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
+    value has no position. The reason is the case's name for why the value is refused, and a
+    port's writer refusal need not carry it as data (Judging a case).
   - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
     or of a rule this README lists for the format: one its parser holds every value to, which no
     option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule.
+    refusal, naming that option or rule. A port names a constraint as it names the option or the
+    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
-- `accepted`: the value read, in the shape this README gives the format. A format that asks only
-  whether a text is of it reads no value, and its `accepted` is `true`.
+- `accepted`: the value read, in the shape this README gives the format. A format that answers
+  only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
+  and `false` where it is not, and its `refused` is only ever the options.
 - `written`: a text value, the text the format writes for the value: the value read, for a case
   with `input` or `octets`, or `value`.
 
 ## Text values
 
-A text value is a sequence of Unicode code points, written in one of two ways:
+A text value is a sequence of Unicode code points. Every string in a case is one: an `input`, a
+`written`, and any string within a `value`, an `accepted` or an option. Each is written in one of
+two ways:
 
 - a JSON string, whose escapes the reader's JSON parser decodes. A string never holds a lone
   surrogate, escaped or not; a surrogate pair's escapes denote the one supplementary code point
@@ -107,8 +128,15 @@ A text value is a sequence of Unicode code points, written in one of two ways:
   surrogate directly followed by a low one.
 
 "Exactly when" holds both ways: an array that holds no lone surrogate, the empty array among them,
-is a fault, and so is a string that holds a lone surrogate. A port whose string type cannot hold a
-lone surrogate declares that it lacks the capability `lone_surrogates` (below).
+is a fault where a text is, and so is a string that holds a lone surrogate. No shape a hub gives a
+value holds an array of integers one of which is from 55296 to 57343 (U+D800 to U+DFFF) but as a
+text, so a reader tells a text written as an array by its content. A port whose string type
+cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
+
+A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
+octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
+`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
+as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -118,7 +146,8 @@ supplementary character counting as one; the end of the text is its length. Wher
 the octet index of the code-point index `i` is the length of the UTF-8 encoding of the text's
 first `i` code points. A port whose own index counts another unit, UTF-16 units in Java and
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
-index stands before a character or at the end, never inside one.
+index stands before a character or at the end, never inside one. A port's index that falls
+outside the text, or inside a character, fails the case: the reader never reads it as no index.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -128,42 +157,64 @@ the option, and not the text's.
 ## Judging a case
 
 A case with no `options` is asked of every read the port has for the format: its plain reads and a
-parser made with no option. A case with `options` is asked of the parser made with them alone. Of
-each, the reader asks the question through every entry point it gives the format: the read that
-refuses by raising, each read that answers without raising (an optional, a boolean), and a read of
-a range of a larger text where the port has one, the index then counted from the start of the
-larger text. It holds each to the case:
+parser made with no option. A case with `options` is asked of the parser made with them alone.
+The questions a port may answer for a format are these, and the hub's `docs/surface.md` gives each
+port's name for each:
+
+- a read that raises a refusal;
+- a read that answers nothing where it refuses, an absent value;
+- a read that answers whether the text is of the format;
+- a read of octets;
+- a read of a range of a larger text, where both a refusal's index and an accepted read's end
+  count from the larger text's start;
+- the making of a parser from options;
+- the judgement of a value by the options, which answers the option or rule it breaks, or none;
+- why and where a text is refused, answered without raising;
+- a write.
+
+A reader asks a case through every one of these its port has. A port that lacks a read of a range
+or a refusal answered without raising skips no case for it, and declares nothing; a port that
+cannot answer a case at all declares a capability (below). The reader holds each answer to the
+case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. Every other entry point refuses. A port that gives the format no raising read, only a
-  boolean or an optional, is held to the verdict alone: the reason, which this README then names
-  itself, and the index are checked only where this README says how the port answers them.
+  none. The refusal answered without raising gives the same. Every other read refuses. A port that
+  gives the format no raising read, only a boolean or an absent value, is held to the verdict
+  alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. Every other entry point refuses.
-- **Refused, the options.** Building the parser with the case's options is refused. This is a
+  the case's option or rule. The judgement by the case's options of the value read with none
+  names the same. Every other read refuses.
+- **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
-- **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
-  for the format. Where the case holds `written`, the port's writer for the format, given the value
-  read, writes exactly that text.
+- **Accepted.** Every read accepts, and the value read equals `accepted` as this README says for
+  the format; the judgement of it by the case's options names nothing. Where the case holds
+  `written`, the port's writer for the format, given the value read, writes exactly that text. A
+  format that answers whether answers `true` or `false` through every read, as `accepted` states.
 - **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
-  the text is exactly `written`, or the writer refuses with the reason `refused` names.
+  the text is exactly `written`, or the writer refuses. A writer's refusal is held to the verdict
+  alone: it is the port's own error, which need not carry the reason as data, and the reader fails
+  the case only where the value is written.
 
-Raising anything else, a refusal of another type or reason, or any abnormal end, fails the case.
-A case passes when all of this holds. Where this README allows a port another answer, a rule that
-names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider, a
-reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
+message, the text it quotes, the value it refused and its cause are each port's own, and no case
+states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
+the case. A case passes when all of this holds. Where this README allows a port another answer, a
+rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
+wider, a reader holds the port to the rule.
 
 ## Capabilities
 
 A capability is a question some cases ask that a port may be unable to ask. A case's content marks
-each capability it asks, and there are three kinds:
+each capability it asks, and there are four kinds:
 
 - `octets`: a case holding `octets`. Reading octets is optional for a port.
-- `lone_surrogates`: a case whose `input` or `written` is an array of code points.
+- `lone_surrogates`: a case holding a text written as an array of code points, anywhere.
 - a writer's reason, named as the reason is: a `value` case refused for that reason. A port whose
   value cannot hold what the writer refuses for that reason lacks it.
+- a capability of the hub's own, which its README states in one sentence: what in a case's content
+  marks it, and what a port lacks that cannot ask it.
 
 The hub's README lists each capability a case of its suite marks, under the heading
 `## The capabilities`, in a table of one row a capability: its name in backquotes, then the number
@@ -177,7 +228,10 @@ fails the reader, and so does a skip that no declaration marks. No other case is
 A family's name says the format it asks and what it aims at. A family whose answers rest on a
 choice the library makes where its standard leaves one open, or on a place where the library
 departs from its standard, is named `choice-…`, and its row in this README's table names the
-document that makes the choice. Every other family's answers are the standard's.
+document that makes the choice. Where such a choice is met within a family of the standard's
+answers, this README lists it instead, under the heading `## The choices`, in a table of one row a
+choice whose last cell names, each in backquotes, the ids of the cases that rest on it; the hub's
+checker holds each id to the suite. Every other answer is the standard's.
 
 A case on which a port and the standard, or the suite's own derivation, disagree is not in the
 suite. It is in `../disputed/`, laid out as a family's file, each case holding after its other keys
@@ -189,6 +243,7 @@ that directory; it waits for the owner's ruling, and then moves into the suite o
 A reader fails, as a fault of the suite and not as a case, on anything this README does not
 describe:
 
+- in the README: no line stating the version, or a version the reader does not read;
 - in the directory: an entry whose name ends in `.json` that is not a regular file; no file; no
   case in any file;
 - in a file: a byte that is neither printable ASCII nor a line feed, or a byte order mark; a breach
@@ -198,7 +253,7 @@ describe:
   missing; a case holding two of `input`, `octets` and `value`, or two of `refused`, `accepted` and
   `written` where one is allowed;
 - a value of the wrong kind: a number that is no integer, a string holding a lone surrogate, an
-  array of code points holding none, an `octets` that is no lower-case base16;
+  array of code points holding none where a text is, an `octets` that is no lower-case base16;
 - a format, an option, a reason or a constraint this README does not list for the format;
 - an id not of the form `FAMILY.NAME` of its file's family, or an id that appears twice.
 
@@ -219,7 +274,7 @@ suite held no fault.
 | Format | Reads | Value | Writes |
 |---|---|---|---|
 | `media-type` | a media type with its parameters, RFC 9110 section 8.3.1, its names RFC 6838 section 4.2's | an object, below | the canonical text, in every accepted case |
-| `restricted-name` | RFC 6838 section 4.2's `restricted-name` alone: a type, a subtype or a structured syntax suffix | `true` | nothing |
+| `restricted-name` | RFC 6838 section 4.2's `restricted-name` alone: a type, a subtype or a structured syntax suffix | whether the text is one: `true` or `false` | nothing |
 
 ### `media-type`
 
@@ -228,18 +283,29 @@ The text is `type "/" subtype parameters`:
 - **The type and the subtype** are each RFC 6838 section 4.2's `restricted-name`: 1 to 127
   characters, the first a letter or a digit, each other a letter, a digit or one of
   `! # $ & - ^ _ . +`. RFC 9110 section 8.3.1 alone reads each as a `token`; this library reads
-  the narrower name RFC 6838 requires of every media type name. The subtype runs from the `/` to
-  the first `;`, space, tab or the end.
+  the narrower name RFC 6838 requires of every media type name. The first `/` ends the type, and
+  the subtype runs from it to the first `;`, space, tab or the end, so a second `/` is a
+  character of the subtype.
 - **Parameters** are RFC 9110's `*( OWS ";" OWS [ parameter ] )`: a `;` with spaces and tabs
   about it, and a parameter, `token "=" ( token / quoted-string )`, or nothing, so `text/plain;`
   and `text/plain;;a=b` are media types. Whitespace that ends the text, after no `;`, is refused.
+- **A parameter's name** is RFC 9110's `token`, of any length. RFC 6838 section 4.3 gives it the
+  grammar of a `restricted-name`, which has no place for the `*` of the names RFC 2231 and
+  RFC 8187 make (`title*`, `name*0`); the library reads the field's own grammar.
 - **A quoted string** is RFC 9110 section 5.6.4's, without `obs-text`: a character beyond ASCII,
   quoted or escaped, is refused. Every other character beyond ASCII is refused by the grammar
-  itself.
+  itself. `obs-text` is octets, U+0080 to U+00FF one character an octet, and a port reads text:
+  it cannot tell a field held one character an octet from one decoded as UTF-8. For the second
+  the refusal is right; for the first it is a false refusal. The library takes the refusal for
+  both. An option reading the first is recorded and not built: U+0080 to U+00FF admitted in a
+  quoted value and after a `\`, everything above refused. It would move sixteen of the 44 cases of
+  `choice-obs-text` to accepted, those holding nothing above U+00FF, and no other case.
 - **A parameter named twice**, its names compared without ASCII case, is refused (RFC 6838
   section 4.3: "It is an error for a specific parameter to be specified more than once").
 - **A media range**, a type or a subtype that is `*`, is refused: it is `Accept`'s pattern over
   media types, and `*` is no `restricted-name` character.
+- **A media type is made only by a read.** No port has a value to write that was not read from a
+  text, so no case holds `value`: every accepted case's `written` is the writer's answer.
 
 The value is an object:
 
@@ -260,18 +326,19 @@ accepted case's `written` rests on it, and the `choice-canonical-text` family ai
 ### `restricted-name`
 
 A name is judged alone, as the library judges a type, a subtype or a suffix given to its options.
-Its reasons are those the name would get as a media type's type: `LENGTH`, with no index, for a
-name not 1 to 127 characters long, then `CHARACTER` at the first character that may not stand
-where it does. A port whose judgement answers only a boolean, as the Java port's
-`MediaType.isRestrictedName` does, holds that to the verdict, and may check the reason and the
-index by reading `NAME/x` as a media type, where the name holds no `/` and is not `*`.
+The format answers whether the text is a `restricted-name`: `accepted` is `true` or `false`, and
+no case states a reason or an index. Why a name is not one is the media type's question: a name
+that is not one is refused as a media type's type would be, for `TYPE_LENGTH` or
+`TYPE_CHARACTER`.
 
 ## The reasons
 
 The order a media type is judged in decides the reason where a text breaks two rules: the `/`;
 then a media range; then the type, by its length then its characters; then the subtype, the same
 way; then the parameters from the left, each wholly before the next, its value before its name is
-found to repeat an earlier one. An index is where the reason says.
+found to repeat an earlier one. Within one parameter, faults are met from the left: a quoted value
+never closed that holds a character it may not is refused for that character, `QUOTED_CHARACTER`,
+and not for its opening `"`. An index is where the reason says.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -290,7 +357,7 @@ found to repeat an earlier one. An index is where the reason says.
 | `NO_VALUE` | a `=` followed by neither a quoted value nor a token character | the character after the `=`, the text's length where it ends there |
 | `DUPLICATE_PARAMETER` | a parameter named, without case, as an earlier one is | the later name's first character |
 
-`restricted-name` gives `LENGTH` (no index) and `CHARACTER` (that character).
+`restricted-name` gives no reason: it answers whether.
 
 ## The options
 
@@ -304,9 +371,10 @@ the order listed, and the constraint named is the first broken.
 | `types` | an array of names | a type that is one of them, compared without ASCII case | `types` |
 | `suffixes` | an array of names | a subtype that is one of them or ends `+` and one of them, compared without ASCII case | `suffixes` |
 
-A parser is not built, and the case is `{"options": true}`, where `types` holds a name that is no
-`restricted-name`, or `suffixes` one that is none or holds a `+`. Options are the library's own
-surface, which no RFC speaks of; their answers are this README's.
+A parser is not built, and the case is `{"options": true}`, where `types` or `suffixes` is empty,
+which would admit nothing, where `types` holds a name that is no `restricted-name`, or where
+`suffixes` holds one that is none or holds a `+`. Options are the library's own surface, which no
+RFC speaks of; their answers are this README's.
 
 ## The families
 
@@ -315,17 +383,17 @@ surface, which no RFC speaks of; their answers are this README's.
 | [`beyond-ascii`](beyond-ascii.json) | 165 | Characters beyond ASCII in each part, and after 126 and 127 characters of a name | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
 | [`choice-obs-text`](choice-obs-text.json) | 44 | Characters beyond ASCII in a quoted value, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
-| [`first-fault`](first-fault.json) | 28 | Texts breaking two rules, refused for the one judged first | this README's order |
-| [`media-ranges`](media-ranges.json) | 22 | `Accept`'s media ranges, and `*` beside other characters | RFC 6838 section 4.2, RFC 9110 section 12.5.1 |
-| [`module-tables`](module-tables.json) | 49 | The texts the Java module's own tests state | as each case's rule |
-| [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2 |
-| [`options`](options.json) | 185 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused | this README |
-| [`parameters`](parameters.json) | 622 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3 |
+| [`first-fault`](first-fault.json) | 29 | Texts breaking two rules, refused for the one judged first | this README's order |
+| [`media-ranges`](media-ranges.json) | 24 | `Accept`'s media ranges, `*` beside other characters, and a type beyond ASCII before `/*` | RFC 6838 section 4.2, RFC 9110 section 12.5.1; The choices |
+| [`module-tables`](module-tables.json) | 49 | Texts first stated in one port's own test tables; no port is the reference | as each case's rule |
+| [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2, against RFC 9110's `token`: The choices |
+| [`options`](options.json) | 187 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them | this README |
+| [`parameters`](parameters.json) | 622 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3; The choices |
 | [`quoted`](quoted.json) | 280 | Every ASCII character quoted and escaped, empty and unclosed strings | RFC 9110 section 5.6.4 |
-| [`restricted-names`](restricted-names.json) | 326 | A `restricted-name` alone: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
+| [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 2,660 | | |
+| Total | 2,665 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section
@@ -333,7 +401,24 @@ regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 an
 written from this README's order, which shares nothing with them. A case is written only where the
 two agree. The reason and the index are the scan's; the RFCs name neither. The expressions are run
 again with `obs-text` admitted, as RFC 9110 admits it: a case on which that changes the verdict is
-written only to `choice-obs-text`.
+written only to `choice-obs-text`. They are run again with each choice below made the other way,
+and a case on which that changes the verdict or the value accepted is listed with its choice.
+
+## The choices
+
+The families of the RFCs' answers hold cases whose answer rests on a choice the library makes
+between RFC 9110 and RFC 6838, where the two differ or one is silent, or where neither says. Each
+choice is listed with every case outside the `choice-` families that rests on it: the case's
+verdict, or the value it accepts, changes where the choice is made the other way. `check.py` holds
+each list to the cases `write_cases.py` finds resting on its choice.
+
+| Choice | Made by | Cases |
+|---|---|---|
+| The type and the subtype are RFC 6838 section 4.2's `restricted-name`, not RFC 9110 section 8.3.1's `token` | RFC 6838 section 4.2 | `names.type-first.34`, `names.subtype-first.32`, `names.type-first.36`, `names.subtype-first.34`, `names.type-first.37`, `names.subtype-first.35`, `names.type-first.38`, `names.type-later.38`, `names.subtype-first.36`, `names.subtype-later.36`, `names.type-first.39`, `names.subtype-first.37`, `names.type-first.40`, `names.type-later.40`, `names.subtype-first.38`, `names.subtype-later.38`, `names.type-first.43`, `names.type-later.43`, `names.subtype-first.41`, `names.subtype-later.41`, `names.type-first.44`, `names.subtype-first.42`, `names.type-first.46`, `names.subtype-first.44`, `names.type-first.47`, `names.subtype-first.45`, `names.type-first.94`, `names.subtype-first.92`, `names.type-first.95`, `names.subtype-first.93`, `names.type-first.96`, `names.type-later.96`, `names.subtype-first.94`, `names.subtype-later.94`, `names.type-first.124`, `names.type-later.124`, `names.subtype-first.122`, `names.subtype-later.122`, `names.type-first.126`, `names.type-later.126`, `names.subtype-first.124`, `names.subtype-later.124`, `names.type-length.6`, `names.subtype-length.6`, `names.subtype-length-params.6`, `names.type-length.7`, `names.subtype-length.7`, `names.subtype-length-params.7`, `names.type-length.8`, `names.subtype-length.8`, `names.subtype-length-params.8`, `media-ranges.range.1`, `media-ranges.range.2`, `media-ranges.range.3`, `media-ranges.range.4`, `media-ranges.range.5`, `media-ranges.range.6`, `media-ranges.range.10`, `media-ranges.range.11`, `media-ranges.range.12`, `media-ranges.range.13`, `media-ranges.range.14`, `media-ranges.range.15`, `media-ranges.range.18`, `media-ranges.range.19`, `media-ranges.range.21`, `first-fault.order.2`, `first-fault.order.3`, `first-fault.order.6`, `first-fault.order.7`, `first-fault.order.8`, `first-fault.order.9`, `options.admits.14`, `options.admits.30`, `options.admits.46`, `options.admits.62`, `options.admits.78`, `options.admits.94`, `options.admits.110`, `options.admits.126`, `options.admits.142`, `options.syntax-first.1`, `module-tables.media-type.3`, `module-tables.media-type.4`, `module-tables.media-type.5`, `module-tables.media-type.7`, `module-tables.media-type.8`, `module-tables.media-type.13`, `module-tables.media-type.14`, `sampled.drawn.9`, `sampled.drawn.46`, `sampled.drawn.118`, `sampled.drawn.163`, `sampled.drawn.168`, `sampled.drawn.290` |
+| A parameter's name is RFC 9110 section 8.3.1's `token`, not RFC 6838 section 4.3's `restricted-name` | RFC 9110 section 8.3.1 | `parameters.name-first.34`, `parameters.name-first.36`, `parameters.name-first.37`, `parameters.name-first.38`, `parameters.name-later.38`, `parameters.name-first.39`, `parameters.name-first.40`, `parameters.name-later.40`, `parameters.name-first.43`, `parameters.name-later.43`, `parameters.name-first.44`, `parameters.name-first.46`, `parameters.name-first.47`, `parameters.name-first.95`, `parameters.name-first.96`, `parameters.name-first.97`, `parameters.name-later.97`, `parameters.name-first.125`, `parameters.name-later.125`, `parameters.name-first.127`, `parameters.name-later.127`, `parameters.long.1` |
+| A parameter named twice is refused, by RFC 6838 section 4.3; RFC 9110 is silent | RFC 6838 section 4.3 | `parameters.repeated.1`, `parameters.repeated.2`, `parameters.repeated.3`, `parameters.repeated.4`, `parameters.repeated.5`, `parameters.repeated.6`, `parameters.repeated.10`, `module-tables.media-type.30`, `sampled.drawn.156` |
+| The suffix of a subtype ending in `+` is empty, and not absent | this README | `names.both.3`, `options.admits.15`, `options.admits.31`, `options.admits.63` |
+| `accepted` holds the type, the subtype and the parameters' names in lower case, and `charset`'s value folded | this README; RFC 6838 sections 4.2 and 4.3 and RFC 9110 section 8.3.2 make each case-insensitive | `rfc-examples.example.2`, `rfc-examples.example.4`, `rfc-examples.example.5`, `rfc-examples.example.60`, `names.type-first.65`, `names.type-later.65`, `names.subtype-first.63`, `names.subtype-later.63`, `names.type-first.66`, `names.type-later.66`, `names.subtype-first.64`, `names.subtype-later.64`, `names.type-first.67`, `names.type-later.67`, `names.subtype-first.65`, `names.subtype-later.65`, `names.type-first.68`, `names.type-later.68`, `names.subtype-first.66`, `names.subtype-later.66`, `names.type-first.69`, `names.type-later.69`, `names.subtype-first.67`, `names.subtype-later.67`, `names.type-first.70`, `names.type-later.70`, `names.subtype-first.68`, `names.subtype-later.68`, `names.type-first.71`, `names.type-later.71`, `names.subtype-first.69`, `names.subtype-later.69`, `names.type-first.72`, `names.type-later.72`, `names.subtype-first.70`, `names.subtype-later.70`, `names.type-first.73`, `names.type-later.73`, `names.subtype-first.71`, `names.subtype-later.71`, `names.type-first.74`, `names.type-later.74`, `names.subtype-first.72`, `names.subtype-later.72`, `names.type-first.75`, `names.type-later.75`, `names.subtype-first.73`, `names.subtype-later.73`, `names.type-first.76`, `names.type-later.76`, `names.subtype-first.74`, `names.subtype-later.74`, `names.type-first.77`, `names.type-later.77`, `names.subtype-first.75`, `names.subtype-later.75`, `names.type-first.78`, `names.type-later.78`, `names.subtype-first.76`, `names.subtype-later.76`, `names.type-first.79`, `names.type-later.79`, `names.subtype-first.77`, `names.subtype-later.77`, `names.type-first.80`, `names.type-later.80`, `names.subtype-first.78`, `names.subtype-later.78`, `names.type-first.81`, `names.type-later.81`, `names.subtype-first.79`, `names.subtype-later.79`, `names.type-first.82`, `names.type-later.82`, `names.subtype-first.80`, `names.subtype-later.80`, `names.type-first.83`, `names.type-later.83`, `names.subtype-first.81`, `names.subtype-later.81`, `names.type-first.84`, `names.type-later.84`, `names.subtype-first.82`, `names.subtype-later.82`, `names.type-first.85`, `names.type-later.85`, `names.subtype-first.83`, `names.subtype-later.83`, `names.type-first.86`, `names.type-later.86`, `names.subtype-first.84`, `names.subtype-later.84`, `names.type-first.87`, `names.type-later.87`, `names.subtype-first.85`, `names.subtype-later.85`, `names.type-first.88`, `names.type-later.88`, `names.subtype-first.86`, `names.subtype-later.86`, `names.type-first.89`, `names.type-later.89`, `names.subtype-first.87`, `names.subtype-later.87`, `names.type-first.90`, `names.type-later.90`, `names.subtype-first.88`, `names.subtype-later.88`, `names.both.3`, `parameters.name-first.66`, `parameters.name-later.66`, `parameters.name-first.67`, `parameters.name-later.67`, `parameters.name-first.68`, `parameters.name-later.68`, `parameters.name-first.69`, `parameters.name-later.69`, `parameters.name-first.70`, `parameters.name-later.70`, `parameters.name-first.71`, `parameters.name-later.71`, `parameters.name-first.72`, `parameters.name-later.72`, `parameters.name-first.73`, `parameters.name-later.73`, `parameters.name-first.74`, `parameters.name-later.74`, `parameters.name-first.75`, `parameters.name-later.75`, `parameters.name-first.76`, `parameters.name-later.76`, `parameters.name-first.77`, `parameters.name-later.77`, `parameters.name-first.78`, `parameters.name-later.78`, `parameters.name-first.79`, `parameters.name-later.79`, `parameters.name-first.80`, `parameters.name-later.80`, `parameters.name-first.81`, `parameters.name-later.81`, `parameters.name-first.82`, `parameters.name-later.82`, `parameters.name-first.83`, `parameters.name-later.83`, `parameters.name-first.84`, `parameters.name-later.84`, `parameters.name-first.85`, `parameters.name-later.85`, `parameters.name-first.86`, `parameters.name-later.86`, `parameters.name-first.87`, `parameters.name-later.87`, `parameters.name-first.88`, `parameters.name-later.88`, `parameters.name-first.89`, `parameters.name-later.89`, `parameters.name-first.90`, `parameters.name-later.90`, `parameters.name-first.91`, `parameters.name-later.91`, `options.admits.8`, `options.admits.16`, `options.admits.24`, `options.admits.32`, `options.admits.48`, `options.admits.56`, `options.admits.72`, `options.admits.88`, `options.admits.104`, `module-tables.media-type.32`, `module-tables.media-type.43`, `module-tables.media-type.44`, `sampled.drawn.1`, `sampled.drawn.17`, `sampled.drawn.27`, `sampled.drawn.35`, `sampled.drawn.75`, `sampled.drawn.77`, `sampled.drawn.80`, `sampled.drawn.117`, `sampled.drawn.172`, `sampled.drawn.178`, `sampled.drawn.186`, `sampled.drawn.248`, `sampled.drawn.270`, `sampled.drawn.295` |
 
 ## The tools
 

@@ -26,5 +26,6 @@
 {"id": "first-fault.order.25", "format": "media-type", "input": "text /plain", "refused": {"reason": "TYPE_CHARACTER", "index": 4}},
 {"id": "first-fault.order.26", "format": "media-type", "input": "text/ plain", "refused": {"reason": "SUBTYPE_LENGTH", "index": 5}},
 {"id": "first-fault.order.27", "format": "media-type", "input": " text/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 0}},
-{"id": "first-fault.order.28", "format": "media-type", "input": "text\t/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 4}}
+{"id": "first-fault.order.28", "format": "media-type", "input": "text\t/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 4}},
+{"id": "first-fault.order.29", "format": "media-type", "input": "a/b;c=\"\u00e9", "refused": {"reason": "QUOTED_CHARACTER", "index": 7}}
 ]}

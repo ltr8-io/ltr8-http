@@ -20,5 +20,7 @@
 {"id": "media-ranges.range.19", "format": "media-type", "input": "text/*\t;a=b", "refused": {"reason": "MEDIA_RANGE", "index": 5}},
 {"id": "media-ranges.range.20", "format": "media-type", "input": "*/*;a", "refused": {"reason": "MEDIA_RANGE", "index": 0}},
 {"id": "media-ranges.range.21", "format": "media-type", "input": "text/x*", "refused": {"reason": "SUBTYPE_CHARACTER", "index": 6}},
-{"id": "media-ranges.range.22", "format": "media-type", "input": "*/*\t", "refused": {"reason": "MEDIA_RANGE", "index": 0}}
+{"id": "media-ranges.range.22", "format": "media-type", "input": "*/*\t", "refused": {"reason": "MEDIA_RANGE", "index": 0}},
+{"id": "media-ranges.range.23", "format": "media-type", "input": "\u00e9/*", "refused": {"reason": "MEDIA_RANGE", "index": 2}},
+{"id": "media-ranges.range.24", "format": "media-type", "input": "\ud83d\ude00/*", "refused": {"reason": "MEDIA_RANGE", "index": 2}}
 ]}

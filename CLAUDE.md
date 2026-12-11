@@ -15,14 +15,11 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The library is being prepared within the TSON implementations for
-Java and TypeScript, which write and confirm it first, and it moves to the ports here once they
-have confirmed it. Until then no port holds an implementation, the conformance suite is not
-written, and nothing is released.
-
-What the library answers is not settled here. It is settled when the library moves, and each
-question joins `docs/surface.md` then. A question of it before that is a proposal, and an issue
-here.
+The project is being set up. The library is written and confirmed first for Java and TypeScript
+within another project, and moves to the ports here once both have confirmed it; nothing is
+released. The conformance suite's stated cases are written, in `conformance/cases/`, and
+`docs/surface.md` gives each question's name in each implementation. A change to what the library
+answers before it moves is a proposal, and an issue here.
 
 ## The ports
 
@@ -64,9 +61,10 @@ A new port's directory is `../ltr8-http-<language>` and its repository
   type cannot hold the RFC's value exactly, the port defines its own. The ports agree in their
   answers, not in their types.
 - **A parser refuses with a typed syntax exception** that carries a stable reason code and an
-  index, and nothing returns null. The reason and the index are the contract between ports; the
-  message is each port's own. A check that answers a boolean, with no exception, may stand beside
-  a parser.
+  index. The reason and the index are the contract between ports; the message is each port's
+  own. Beside the raising read, a port may give a read that answers nothing where it refuses (an
+  absent value, never a null a caller can mistake for a value) and a check that answers a
+  boolean, as the suite's contract names them.
 - **All work goes through a pull request**, here and in every port. Nothing is committed to `main`
   directly, and `main` is protected so that it takes only a pull request whose checks passed.
 - **A pull request of code is assessed by an agent that did not write it.** The assessor is given
