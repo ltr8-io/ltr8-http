@@ -323,6 +323,8 @@ python3 conformance/tools/check.py              # the contract, the formats, thi
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
+ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs ruff
+ruff format --check conformance/tools  # the layout, by the same
 ```
 
 `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
