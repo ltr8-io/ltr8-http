@@ -317,8 +317,9 @@ The text is `type "/" subtype parameters`:
   it cannot tell a field held one character an octet from one decoded as UTF-8. For the second
   the refusal is right; for the first it is a false refusal. The library takes the refusal for
   both. An option reading the first is recorded and not built: U+0080 to U+00FF admitted in a
-  quoted value and after a `\`, everything above refused. It would move sixteen of the 44 cases of
-  `choice-obs-text` to accepted, those holding nothing above U+00FF, and no other case.
+  quoted value and after a `\`, everything above refused. It would move sixteen of the 44 texts of
+  `choice-obs-text` to accepted, those holding nothing above U+00FF, and no text of another family.
+  The 20 cases of octets there are refused by the same choice: RFC 9110 reads each of them.
 - **A parameter named twice**, its names compared without ASCII case, is refused (RFC 6838
   section 4.3: "It is an error for a specific parameter to be specified more than once").
 - **A media range**, a type or a subtype that is `*`, is refused: it is `Accept`'s pattern over
@@ -362,12 +363,25 @@ A text of a length they refuse is refused for that, whatever else is wrong with 
 option and no index. The refusal is a constraint on the text: there is no media type to judge or to
 hand back.
 
+### A text given as octets
+
 A port whose string is octets, as Go's is, or whose read takes either, as a read in Rust may, has
-one read for a text and its octets. The 127 characters that `TYPE_LENGTH` and `SUBTYPE_LENGTH` judge
-are counted as characters there too: an octet from 80 to BF continues one and counts nothing, and
-any other octet counts one, whether or not the octets are UTF-8. So a name of 126 letters and an
-`é`, 128 octets, is refused for the `é` and not for its length. An octet beyond ASCII is outside
-every part of a media type, at the first of a character's.
+one read for a text and its octets. Both formats read them, and the cases that hold `octets` are of
+octets that are no UTF-8.
+
+- **The length of a text** is the number of its octets, of every kind.
+- **The 127 characters** that `TYPE_LENGTH` and `SUBTYPE_LENGTH` judge are counted as characters
+  there too: an octet from 80 to BF counts nothing, and any other octet counts one, whether or not
+  the octets are UTF-8. So a name of 126 letters and an `é`, 128 octets, is refused for the `é` and
+  not for its length. 127 letters and then the octet BF are refused for `TYPE_CHARACTER` at 127, and
+  127 letters and then FF for `TYPE_LENGTH`.
+- **Every other rule takes the octets one at a time**, each in its own place. An octet beyond ASCII
+  is outside every part of a media type, whether it begins a character, continues one or does
+  neither, and a whole character is refused at its first octet. An index is that of the octet
+  refused. A name is empty where it holds no octet, and a range where it is one octet, a `*`. So a
+  type that is BF alone, of no characters, is refused for `TYPE_CHARACTER` at 0, as one that is `*`
+  and then BF is.
+- **Octets that are no UTF-8 are no `restricted-name`**, which answers `false` of them.
 
 A `max_length` of 0 is one that a caller sets and is refused, and no option left out. A language
 whose options are fields with a zero value tells the two apart, as with a pointer in Go. A port
@@ -444,6 +458,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
+| `octets` | 310 | it has no read that takes octets |
 | `lone_surrogates` | 7 | its string cannot hold a lone surrogate, or is octets |
 
 ## The families
@@ -452,20 +467,21 @@ the library's own surface, which no RFC speaks of; their answers are this README
 |---|---:|---|---|
 | [`beyond-ascii`](beyond-ascii.json) | 165 | Characters beyond ASCII in each part, and after 126 and 127 characters of a name | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
-| [`choice-length-limit`](choice-length-limit.json) | 79 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
-| [`choice-obs-text`](choice-obs-text.json) | 44 | Characters beyond ASCII in a quoted value, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
+| [`choice-length-limit`](choice-length-limit.json) | 95 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
+| [`choice-obs-text`](choice-obs-text.json) | 64 | Characters beyond ASCII in a quoted value, and octets that are no UTF-8, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`first-fault`](first-fault.json) | 29 | Texts breaking two rules, refused for the one judged first | this README's order |
 | [`host-patterns`](host-patterns.json) | 75 | Texts that a host's pattern or its classes of characters take and the grammar does not: digits of other scripts, letters that fold to ASCII's, a line's end where a pattern's `$` may match; lists of an option that name one thing twice | RFC 6838 section 4.2, RFC 9110 sections 5.6.2, 5.6.3; this README, The options |
 | [`media-ranges`](media-ranges.json) | 24 | `Accept`'s media ranges, `*` beside other characters, and a type beyond ASCII before `/*` | RFC 6838 section 4.2, RFC 9110 section 12.5.1; The choices |
 | [`module-tables`](module-tables.json) | 49 | Texts first stated in one port's own test tables; no port is the reference | as each case's rule |
 | [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2, against RFC 9110's `token`: The choices |
+| [`no-utf8`](no-utf8.json) | 274 | Octets that are no UTF-8: in each place of a media type and at its end, beside a whole character beyond ASCII and beside other faults, and in names of 127 characters and about it | RFC 6838 section 4.2, RFC 9110 section 5.6; this README, A text given as octets |
 | [`options`](options.json) | 187 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them | this README |
 | [`parameters`](parameters.json) | 622 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3; The choices |
 | [`quoted`](quoted.json) | 280 | Every ASCII character quoted and escaped, empty and unclosed strings | RFC 9110 section 5.6.4 |
 | [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 2,819 | | |
+| Total | 3,129 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section

@@ -102,8 +102,9 @@ So each port reads and writes a media type by itself, and none hands a text to i
 **The Python.**
 
 - It is imported as `ltr8.http`.
-- A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
-  It asks the cases of a lone surrogate, since a `str` holds one.
+- A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`,
+  so the port declares that it lacks `octets`. It asks the cases of a lone surrogate, since a `str`
+  holds one.
 - A character is judged against ASCII's and never by `str.isalnum`, `\d` or `re.IGNORECASE`, which
   take letters and digits of other scripts. `$` matches before a line feed that ends the text, so a
   pattern ends in `\Z`.

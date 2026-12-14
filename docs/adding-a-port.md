@@ -71,8 +71,8 @@ all that its author needs.
   - a value that a caller cannot change: the parameters given out, and the list given to an option
     and changed after;
   - two media types that are equal have one hash, where the language has one, and one text;
-  - a name of 126 letters and a character beyond ASCII, and octets that are no UTF-8, where a read
-    takes octets;
+  - a name of 126 letters and a character beyond ASCII, of a read that takes octets as of one that
+    takes a text;
   - an option of a wrong type, where the language lets a caller write it, a text given for a list of
     names among them;
   - a read of a range of a larger text, where the port has one: what stands before and after the

@@ -12,8 +12,8 @@ Capabilities).
 
 | Port | Declares it lacks |
 | --- | --- |
-| Java | nothing |
-| TypeScript | nothing |
+| Java | `octets`: every read takes a `CharSequence`, and none takes octets |
+| TypeScript | `octets`: every read takes a `string`, and none takes octets |
 
 ## Ones that change an answer
 
