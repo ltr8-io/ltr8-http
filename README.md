@@ -15,6 +15,10 @@ This repository is the project's hub, and holds what the ports share and none of
 issues, the conformance suite and the versions, for every language. The documentation of the ltr8
 libraries is published at https://ltr8.io.
 
+A media type longer than 1,024 octets of UTF-8 is refused before it is read, unless the caller
+raises the limit, to 8,192 at most: [`docs/surface.md`](docs/surface.md) names the option. The
+limits are the library's and no standard's. A longer text takes a parser of one's own.
+
 The project is being set up. The library is written and confirmed first for Java and TypeScript
 within another project, and moves to the ports here once both have confirmed it; nothing is
 released. Its conformance suite is written, and both implementations answer it.

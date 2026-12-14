@@ -35,6 +35,9 @@ sys.path.insert(0, str(HERE))
 import ltr8cases as lc  # noqa: E402
 
 MAX_NAME = 127
+LENGTHS = ("min_length", "max_length")
+MAX_LENGTH = 1024  # where a case sets none
+UPPER = 8192  # the greatest max_length
 ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 NAME_CHARS = ALNUM + "!#$&-^_.+"
 TCHAR = ALNUM + "!#$%&'*+-.^_`|~"
@@ -238,7 +241,19 @@ def scan_name(units: list[str]):
 # The options, as the README states them.
 
 
+def length_refusal(options: dict, text: str) -> str | None:
+    """The option the length of ``text`` breaks, in octets of UTF-8, a lone surrogate three."""
+    length = len(text.encode("utf-8", "surrogatepass"))
+    if length < options.get("min_length", 0):
+        return "min_length"
+    return "max_length" if length > options.get("max_length", MAX_LENGTH) else None
+
+
 def builds(options: dict) -> bool:
+    # No text of no octets is a media type, so a greatest length of 0 admits nothing.
+    least = options.get("min_length", 0)
+    if least < 0 or not max(least, 1) <= options.get("max_length", MAX_LENGTH) <= UPPER:
+        return False
     # A list is the set it holds: an empty one admits nothing, and no parser is made with it.
     if any(key in options and not options[key] for key in ("types", "suffixes")):
         return False
@@ -286,6 +301,8 @@ class Writer:
         return f"{key}.{self.counters[key]}"
 
     def read(self, cases: list[dict], family: str, group: str, text: str, options=None) -> dict:
+        if not builds(options or {}):
+            raise SystemExit(f"{options}: a text read under options that make no parser")
         answer = scan(list(text))
         value = derive(text)
         if (answer[0] == "accepted") != (value is not None):
@@ -298,9 +315,14 @@ class Writer:
         case = {"id": self.next_id(family, group), "format": "media-type"}
         if options:
             case["options"] = options
-        case["input"] = text
+        case["input"] = lc.text(text)
+        length = length_refusal(options or {}, text)
+        if length and family != "choice-length-limit":
+            raise SystemExit(f"{text!r}: of a length refused, in a family not of it")
         broken = constraint(options or {}, value) if value is not None else None
-        if value is None:
+        if length:
+            case["refused"] = {"constraint": length}
+        elif value is None:
             case["refused"] = refusal(answer)
         elif broken:
             case["refused"] = {"constraint": broken}
@@ -314,6 +336,13 @@ class Writer:
                 )
         cases.append(case)
         return case
+
+    def refused(self, cases: list[dict], family: str, group: str, options: dict) -> None:
+        """A case of options no parser is made with."""
+        if builds(options):
+            raise SystemExit(f"{options}: options that make a parser")
+        case = {"id": self.next_id(family, group), "format": "media-type", "options": options}
+        cases.append({**case, "refused": {"options": True}})
 
     def name(self, cases: list[dict], family: str, group: str, text: str) -> dict:
         answer = scan_name(list(text))
@@ -347,6 +376,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     restricted_names(w)
     module_tables(w)
     sampled(w)
+    length_limit(w)
     return w.families, []
 
 
@@ -699,6 +729,74 @@ def sampled(w: Writer) -> None:
         w.read(cases, family, "drawn", text)
 
 
+# Characters of two, three and four octets of UTF-8.
+WIDE = ("\u00e9", "\u20ac", "\U0001f600")
+HIGH, LOW = "\ud800", "\udc00"
+
+
+def octets(n: int, character: str = "") -> str:
+    """A text of ``n`` octets: a media type, or with ``character`` one ended by as many of it as
+    fit, up to 300, which no media type holds."""
+    size = len(character.encode("utf-8", "surrogatepass"))
+    wide = character * min(300, (n - 4) // size) if character else ""
+    plain = "a/b;" + "c=" + "d" * n
+    return plain[: n - size * min(300, (n - 4) // size if size else 0)] + wide
+
+
+def length_limit(w: Writer) -> None:
+    family = "choice-length-limit"
+    cases = w.family(
+        family,
+        "Texts at the length limit and past it, by default, set lower, set higher and to its upper"
+        " bound, and below and at a least length, media types and not, in ASCII and beyond it, a"
+        " length being the octets of UTF-8; and lengths that admit nothing.",
+    )
+
+    def add(group: str, text: str, options: dict | None = None) -> None:
+        w.read(cases, family, group, text, options)
+
+    for n in (MAX_LENGTH, MAX_LENGTH + 1):
+        for character in ("", *WIDE):
+            add("default", octets(n, character))
+        # What is counted is the text as it is written, its spaces and its escapes with it.
+        for text in ["a/b;" + " " * (n - 7) + "c=d", "a/b" + ";" * (n - 3),
+                     'a/b;c="' + "\\d" * ((n - 8) // 2) + "e" * (n % 2) + '"']:  # fmt: skip
+            add("as-written", text)
+        # Malformed as well, and refused for its length first.
+        for text in ["a" * n, "*/" + "*" * (n - 2), "/" * n, 'a/b;c="' + "d" * (n - 7),
+                     "a/b" + " " * (n - 3)]:  # fmt: skip
+            add("malformed", text)
+        for lone in (HIGH, LOW):
+            add("lone-surrogate", octets(n - 3) + lone)
+    for n in (UPPER, UPPER + 1):
+        for character in ("", *WIDE):
+            add("upper-bound", octets(n, character), {"max_length": UPPER})
+    for text in [octets(UPPER - 1), octets(UPPER)]:
+        add("upper-bound", text, {"min_length": UPPER, "max_length": UPPER})
+    for n in (12, 13, 14):
+        for character in ("", *WIDE, LOW):
+            add("set", octets(n, character), {"min_length": 13, "max_length": 13})
+    for options, n in [({"min_length": 13}, 12), ({"min_length": 13}, 13), ({"max_length": 13}, 13),
+                       ({"min_length": 13}, MAX_LENGTH + 1), ({"max_length": 13}, 14),
+                       ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1),
+                       ({"min_length": MAX_LENGTH}, MAX_LENGTH)]:  # fmt: skip
+        add("set", octets(n), options)
+    # The shortest media type, and the empty text.
+    for options, text in [({"min_length": 3, "max_length": 3}, "a/b"), ({"max_length": 2}, "a/b"),
+                          ({"min_length": 1}, ""), ({"min_length": 0}, ""), ({"max_length": 1}, "")]:  # fmt: skip
+        add("shortest", text, options)
+    # The length is judged first, and the options of the media type after the text.
+    others = {"allow_parameters": False, "types": ["text"], "suffixes": ["json"]}
+    for text in ["a/b;c=d", "text/b+json", "a/b;c=dd", "a/b;c=", "text/b"]:
+        add("first", text, {"min_length": 7, "max_length": 11, **others})
+    add("first", "text/bb+json", {"max_length": 11, **others})
+    for options in [{"min_length": -1}, {"max_length": -1}, {"max_length": 0},
+                    {"min_length": 0, "max_length": 0}, {"max_length": UPPER + 1},
+                    {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
+                    {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
+        w.refused(cases, family, "refused", options)
+
+
 def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
     """The ids of the cases outside the ``choice-`` families whose answer each choice the README
     lists decides: read the other way, the verdict, or the value accepted, differs."""
@@ -725,7 +823,9 @@ def latin_1_moves(suite: list[lc.Family]) -> list[str]:
         for case in family.cases
         if case["format"] == "media-type"
         and "input" in case
-        and verdict_moves(case["input"], derive(case["input"], rules=LATIN_1))
+        and verdict_moves(
+            lc.as_text(case["input"]), derive(lc.as_text(case["input"]), rules=LATIN_1)
+        )
     ]
 
 

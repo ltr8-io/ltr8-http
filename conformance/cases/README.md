@@ -77,13 +77,14 @@ A case is a JSON object with these keys, in this order:
   case. A reader reports a failure by it.
 - `format`: a string, the question asked: one of the formats this README's table lists. A format
   reads a text to a value, writes a value as text, or both.
-- `options`: absent, or an object of the options the question is asked under, each named and
-  valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case). An
-  option whose value is a list is the set the list holds, never a way of saying the option is
-  unset. A list this README says admits what it holds admits nothing when it is empty, so no
-  parser is made with it and the case refuses the options; a list that excludes what it holds
-  excludes nothing when it is empty, and the parser is made as the options are written.
+- `options`: absent, or an object of the options the question is asked under, each named and valued
+  as this README's table of options says for the format. An option the object does not name is
+  unset, and one this README gives a default then holds it. Which reads the question is asked of
+  follows from the object (Judging a case). An option whose value is a list is the set the list
+  holds, never a way of saying the option is unset. A list this README says admits what it holds
+  admits nothing when it is empty, so no parser is made with it and the case refuses the options; a
+  list that excludes what it holds excludes nothing when it is empty, and the parser is made as the
+  options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -102,11 +103,13 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
-  - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
-    or of a rule this README lists for the format: one its parser holds every value to, which no
-    option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule. A port names a constraint as it names the option or the
-    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
+  - `constraint`, a string, the name of the option broken, as `options` names it, which the case
+    sets or which has a default; or of a rule this README lists for the format: one its parser
+    holds every value to, which no option sets. The port refuses with its constraint refusal,
+    naming that option or rule, and no index. What breaks it is the value read, from a text of the
+    format, unless this README says that the constraint is on the text: then the text is refused
+    for it whether or not it is of the format. A port names a constraint as it names the option or
+    the rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
 - `accepted`: the value read, in the shape this README gives the format. A format that answers
   only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
@@ -134,9 +137,9 @@ text, so a reader tells a text written as an array by its content. A port whose 
 cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
 
 A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
-octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
-`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
-as its UTF-8 octets asks no such read of such an input.
+octets. An encoder that writes another character in its place, as JavaScript's `TextEncoder` writes
+U+FFFD and Java's `String.getBytes` a question mark, gives the octets of another text, so a reader
+that reads a case's `input` as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -151,8 +154,12 @@ outside the text, or inside a character, fails the case: the reader never reads 
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
-length an option states is another: it counts the value's own unit, which this README names for
-the option, and not the text's.
+length an option states of the value counts the value's own unit, which this README names for the
+option.
+
+A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
+surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
+the length is their number.
 
 ## Judging a case
 
@@ -182,9 +189,12 @@ case:
   none. The refusal answered without raising gives the same. Every other read refuses. A port that
   gives the format no raising read, only a boolean or an absent value, is held to the verdict
   alone.
-- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. The judgement by the case's options of the value read with none
-  names the same. Every other read refuses.
+- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
+  case's option or rule, and the refusal answered without raising names the same. So does the
+  judgement, by the case's options, of the value that the text reads to with every option taken away
+  that names a constraint on the value, and none that names one on the text. The judgement is not
+  asked where the constraint is on the text, since no value is judged, nor where no read of the port
+  gives the value, as where each holds the rule that is broken. Every other read refuses.
 - **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
@@ -323,6 +333,30 @@ Which spelling is canonical is the library's choice: RFC 9110 makes names case-i
 parameter order meaningless and a token equal to its quoted form, and chooses no spelling. Every
 accepted case's `written` rests on it, and the `choice-canonical-text` family aims at it.
 
+### The length of a text
+
+A parser of `media-type` holds the length of the text it reads to two options, before any character
+is read. Each is an integer.
+
+| Option | Admits | Where a case does not set it |
+|---|---|---|
+| `min_length` | a text of at least this length, 0 or more | any length |
+| `max_length` | a text of at most this length, 1 to 8,192 | 1,024 |
+
+The length is the octets of the text's UTF-8 (Indexes and lengths), of the text as it is written,
+its whitespace and its quoting with it. A media type is ASCII, so the unit changes no media type's
+answer, but only why a text beyond ASCII is refused: for its length where its octets break an
+option, and otherwise for its form. A read of a range holds the range's length.
+
+A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
+option and no index. The refusal is a constraint on the text: there is no media type to judge or to
+hand back.
+
+The default and the upper bound are the library's own: RFC 9110 bounds no field value, and RFC 6838
+only a name. A limit is on a text that is read, and the canonical text is never longer than the text
+it was read from. `restricted-name` has neither option, since RFC 6838 bounds a name at 127, and no
+option of `types` or `suffixes` is held to them.
+
 ### `restricted-name`
 
 A name is judged alone, as the library judges a type, a subtype or a suffix given to its options.
@@ -333,12 +367,13 @@ that is not one is refused as a media type's type would be, for `TYPE_LENGTH` or
 
 ## The reasons
 
-The order a media type is judged in decides the reason where a text breaks two rules: the `/`;
-then a media range; then the type, by its length then its characters; then the subtype, the same
-way; then the parameters from the left, each wholly before the next, its value before its name is
-found to repeat an earlier one. Within one parameter, faults are met from the left: a quoted value
-never closed that holds a character it may not is refused for that character, `QUOTED_CHARACTER`,
-and not for its opening `"`. An index is where the reason says.
+A text whose length the options refuse is refused for that, before any reason below. The order a
+media type is judged in decides the reason where a text breaks two rules: the `/`; then a media
+range; then the type, by its length then its characters; then the subtype, the same way; then the
+parameters from the left, each wholly before the next, its value before its name is found to repeat
+an earlier one. Within one parameter, faults are met from the left: a quoted value never closed that
+holds a character it may not is refused for that character, `QUOTED_CHARACTER`, and not for its
+opening `"`. An index is where the reason says.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -361,9 +396,10 @@ and not for its opening `"`. An index is where the reason says.
 
 ## The options
 
-A parser of `media-type` takes these options, each unset until given. They judge the media type
-read, once the text is one: a text that is not one is refused for that first. They are judged in
-the order listed, and the constraint named is the first broken.
+A parser of `media-type` takes `min_length` and `max_length` (The length of a text), and the options
+below, each unset until given. They judge the media type read, once the text is one: a text that is
+not one is refused for that first. They are judged in the order listed, and the constraint named is
+the first broken.
 
 | Option | Value | Admits | Constraint |
 |---|---|---|---|
@@ -372,9 +408,16 @@ the order listed, and the constraint named is the first broken.
 | `suffixes` | an array of names | a subtype that is one of them or ends `+` and one of them, compared without ASCII case | `suffixes` |
 
 A parser is not built, and the case is `{"options": true}`, where `types` or `suffixes` is empty,
-which would admit nothing, where `types` holds a name that is no `restricted-name`, or where
-`suffixes` holds one that is none or holds a `+`. Options are the library's own surface, which no
-RFC speaks of; their answers are this README's.
+which would admit nothing, where `min_length` is negative, where `max_length` is 0, negative or
+above 8,192, where `min_length` is above `max_length`, set or by default, where `types` holds a name
+that is no `restricted-name`, or where `suffixes` holds one that is none or holds a `+`. Options are
+the library's own surface, which no RFC speaks of; their answers are this README's.
+
+## The capabilities
+
+| Capability | Cases | A port lacks it where |
+|---|---:|---|
+| `lone_surrogates` | 7 | its string cannot hold a lone surrogate |
 
 ## The families
 
@@ -382,6 +425,7 @@ RFC speaks of; their answers are this README's.
 |---|---:|---|---|
 | [`beyond-ascii`](beyond-ascii.json) | 165 | Characters beyond ASCII in each part, and after 126 and 127 characters of a name | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
+| [`choice-length-limit`](choice-length-limit.json) | 79 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 44 | Characters beyond ASCII in a quoted value, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`first-fault`](first-fault.json) | 29 | Texts breaking two rules, refused for the one judged first | this README's order |
 | [`media-ranges`](media-ranges.json) | 24 | `Accept`'s media ranges, `*` beside other characters, and a type beyond ASCII before `/*` | RFC 6838 section 4.2, RFC 9110 section 12.5.1; The choices |
@@ -393,7 +437,7 @@ RFC speaks of; their answers are this README's.
 | [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 2,665 | | |
+| Total | 2,744 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section

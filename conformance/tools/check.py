@@ -42,7 +42,11 @@ MEDIA_TYPE = lc.an_object(
     },
     optional=frozenset({"suffix"}),
 )
-OPTIONS = {"allow_parameters": lc.a_bool, "types": lc.strings(), "suffixes": lc.strings()}
+OPTIONS = dict.fromkeys(write_cases.LENGTHS, lc.an_int(-lc.LARGEST)) | {
+    "allow_parameters": lc.a_bool,
+    "types": lc.strings(),
+    "suffixes": lc.strings(),
+}
 SPEC = lc.Spec(
     {
         "media-type": lc.Format(
@@ -66,6 +70,7 @@ SPEC = lc.Spec(
                 "DUPLICATE_PARAMETER": True,
             },
             constraints=frozenset(OPTIONS),
+            defaults=frozenset({"max_length"}),
             value=MEDIA_TYPE,
             options_refused=True,
         ),

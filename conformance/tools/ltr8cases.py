@@ -216,9 +216,10 @@ class Format:
     value's refusal names none. ``reads`` and ``writes`` say whether a case may hold ``input`` and
     ``value``; ``octets`` whether it may hold ``octets``; ``written`` whether an accepted case holds
     ``written``. ``value`` answers what is wrong with an accepted value or a ``value``, or None.
-    ``constraints`` names the options a value may break, and the rules: those that are no option.
-    ``whether`` says the format answers only whether a text is of it: ``accepted`` is a boolean,
-    and a case refuses nothing but its options.
+    ``constraints`` names the options a value or a text may break, and the rules: those that are no
+    option. ``whether`` says the format answers only whether a text is of it: ``accepted`` is a
+    boolean, and a case refuses nothing but its options. ``defaults`` names the options that hold a
+    default where a case does not set them.
     """
 
     name: str
@@ -232,6 +233,7 @@ class Format:
     value: Callable = lambda v: None
     options_refused: bool = False
     whether: bool = False
+    defaults: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -478,7 +480,7 @@ def check_refusal(refused, case: dict, fmt: Format, where: str, faults: list[str
             faults.append(f"{where}: a constraint beside other keys")
         elif broken not in fmt.constraints:
             faults.append(f"{where}: {fmt.name} has no constraint {broken!r}")
-        elif broken in fmt.options and broken not in case.get("options", {}):
+        elif broken in fmt.options.keys() - case.get("options", {}).keys() - fmt.defaults:
             faults.append(f"{where}: the constraint {broken} is no option of it")
     elif refused != {"options": True}:
         faults.append(f"{where}: refused holds none of reason, constraint and options")
