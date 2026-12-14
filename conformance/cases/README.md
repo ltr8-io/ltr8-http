@@ -465,9 +465,9 @@ the library's own surface, which no RFC speaks of; their answers are this README
 
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
-| [`beyond-ascii`](beyond-ascii.json) | 165 | Characters beyond ASCII in each part, and after 126 and 127 characters of a name | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
+| [`beyond-ascii`](beyond-ascii.json) | 169 | Characters beyond ASCII in each part, after 126 and 127 characters of a name, and of each leading octet of UTF-8 in names of 127 characters and 128 | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
-| [`choice-length-limit`](choice-length-limit.json) | 95 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 97 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 64 | Characters beyond ASCII in a quoted value, and octets that are no UTF-8, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`first-fault`](first-fault.json) | 29 | Texts breaking two rules, refused for the one judged first | this README's order |
 | [`host-patterns`](host-patterns.json) | 75 | Texts that a host's pattern or its classes of characters take and the grammar does not: digits of other scripts, letters that fold to ASCII's, a line's end where a pattern's `$` may match; lists of an option that name one thing twice | RFC 6838 section 4.2, RFC 9110 sections 5.6.2, 5.6.3; this README, The options |
@@ -481,7 +481,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 3,129 | | |
+| Total | 3,135 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section
