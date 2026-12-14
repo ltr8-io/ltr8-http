@@ -19,10 +19,10 @@ A media type longer than 1,024 octets of UTF-8 is refused before it is read, unl
 raises the limit, to 8,192 at most: [`docs/surface.md`](docs/surface.md) names the option. The
 limits are the library's and no standard's. A longer text takes a parser of one's own.
 
-The project is being set up. The Java and the TypeScript each hold a first implementation, and
-nothing is released. The Python, the Go and the Rust are to be written.
+The project is being set up. The Java, the TypeScript and the Rust each hold a first implementation,
+and nothing is released. The Python and the Go are to be written.
 [`docs/surface.md`](docs/surface.md) gives each question and its name in each language, proposed for
-those three.
+those two.
 
 ## The ports
 
@@ -32,7 +32,7 @@ those three.
 | TypeScript | [ltr8-http-typescript](https://github.com/ltr8-io/ltr8-http-typescript) | `@ltr8/http`                      | nothing       | Node 24, or a current browser |
 | Python     | [ltr8-http-python](https://github.com/ltr8-io/ltr8-http-python)         | `ltr8-http`                       | to be written | Python 3.11                   |
 | Go         | [ltr8-http-go](https://github.com/ltr8-io/ltr8-http-go)                 | `github.com/ltr8-io/ltr8-http-go` | to be written | Go 1.26                       |
-| Rust       | [ltr8-http-rust](https://github.com/ltr8-io/ltr8-http-rust)             | `ltr8-http`                       | to be written | Rust 1.85                     |
+| Rust       | [ltr8-http-rust](https://github.com/ltr8-io/ltr8-http-rust)             | `ltr8-http`                       | nothing       | Rust 1.85                     |
 
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
