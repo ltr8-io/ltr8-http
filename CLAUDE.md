@@ -15,21 +15,25 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The library is written and confirmed first for Java and TypeScript
-within another project, and moves to the ports here once both have confirmed it; nothing is
-released. The conformance suite's stated cases are written, in `conformance/cases/`, and
-`docs/surface.md` gives each question's name in each implementation. A change to what the library
-answers before it moves is a proposal, and an issue here.
+The project is being set up. The Java's and the TypeScript's first implementations are merged in
+their repositories, and nothing is released. The conformance suite's stated cases are written, in
+`conformance/cases/`, and each port's own test asks them. The comparison of ports is not written.
+The Python, the Go and the Rust are to be written: each repository holds a licence and a stub of its
+README. `docs/surface.md` gives each question and its name in each port, and what is proposed for
+those three.
 
 ## The ports
 
 Each is its own repository, a sibling directory of this one, with its own `CLAUDE.md`, build,
 history and release steps. Its issues are here.
 
-| Port       | Directory                 | Repository                     | Package                            |
-| ---------- | ------------------------- | ------------------------------ | ---------------------------------- |
-| Java       | `../ltr8-http-java`       | `ltr8-io/ltr8-http-java`       | `io.ltr8:ltr8-http`, Maven Central |
-| TypeScript | `../ltr8-http-typescript` | `ltr8-io/ltr8-http-typescript` | `@ltr8/http`, npm                  |
+| Port       | Directory                 | Repository                     | Package                                        |
+| ---------- | ------------------------- | ------------------------------ | ---------------------------------------------- |
+| Java       | `../ltr8-http-java`       | `ltr8-io/ltr8-http-java`       | `io.ltr8:ltr8-http`, Maven Central             |
+| TypeScript | `../ltr8-http-typescript` | `ltr8-io/ltr8-http-typescript` | `@ltr8/http`, npm                              |
+| Python     | `../ltr8-http-python`     | `ltr8-io/ltr8-http-python`     | `ltr8-http`, PyPI                              |
+| Go         | `../ltr8-http-go`         | `ltr8-io/ltr8-http-go`         | `github.com/ltr8-io/ltr8-http-go`, a Go module |
+| Rust       | `../ltr8-http-rust`       | `ltr8-io/ltr8-http-rust`       | `ltr8-http`, crates.io                         |
 
 A new port's directory is `../ltr8-http-<language>` and its repository
 `ltr8-io/ltr8-http-<language>`.
@@ -99,6 +103,9 @@ A new port's directory is `../ltr8-http-<language>` and its repository
   | ------------------ | ------------------------------------------------------ |
   | `port: java`       | Affects the Java port                                  |
   | `port: typescript` | Affects the TypeScript port                            |
+  | `port: python`     | Affects the Python port                                |
+  | `port: go`         | Affects the Go port                                    |
+  | `port: rust`       | Affects the Rust port                                  |
   | `all ports`        | Affects every port                                     |
   | `conformance`      | The conformance suite or a disagreement between ports  |
   | `hub`              | The hub itself: its documents, its process             |

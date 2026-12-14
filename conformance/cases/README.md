@@ -179,6 +179,9 @@ port's name for each:
 - why and where a text is refused, answered without raising;
 - a write.
 
+In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
+returns it as an error. What this contract says of a refusal raised holds of one returned.
+
 A reader asks a case through every one of these its port has. A port that lacks a read of a range
 or a refusal answered without raising skips no case for it, and declares nothing; a port that
 cannot answer a case at all declares a capability (below). The reader holds each answer to the
@@ -327,11 +330,12 @@ The value is an object:
 | `suffix` | where the subtype holds a `+`, RFC 6839's structured syntax suffix, the text after its last `+`, possibly empty; absent otherwise |
 
 `written` is the canonical text: the type, `/`, the subtype, then for each parameter in ascending
-order of its name `;`, the name, `=` and the value, written as a token where it is a non-empty
-run of `tchar` and otherwise as a quoted string, `"` and `\` escaped by `\`, with no whitespace.
-Which spelling is canonical is the library's choice: RFC 9110 makes names case-insensitive,
-parameter order meaningless and a token equal to its quoted form, and chooses no spelling. Every
-accepted case's `written` rests on it, and the `choice-canonical-text` family aims at it.
+order of its name, by the code points of its lower case, `;`, the name, `=` and the value, written
+as a token where it is a non-empty run of `tchar` and otherwise as a quoted string, `"` and `\`
+escaped by `\`, with no whitespace. Which spelling is canonical is the library's choice: RFC 9110
+makes names case-insensitive, parameter order meaningless and a token equal to its quoted form, and
+chooses no spelling. Every accepted case's `written` rests on it, and the `choice-canonical-text`
+family aims at it.
 
 ### The length of a text
 
@@ -351,6 +355,20 @@ option, and otherwise for its form. A read of a range holds the range's length.
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no media type to judge or to
 hand back.
+
+A port whose string is octets, as Go's is, or whose read takes either, as a read in Rust may, has
+one read for a text and its octets. The 127 characters that `TYPE_LENGTH` and `SUBTYPE_LENGTH` judge
+are counted as characters there too: an octet from 80 to BF continues one and counts nothing, and
+any other octet counts one, whether or not the octets are UTF-8. So a name of 126 letters and an
+`é`, 128 octets, is refused for the `é` and not for its length. An octet beyond ASCII is outside
+every part of a media type, at the first of a character's.
+
+A `max_length` of 0 is one that a caller sets and is refused, and no option left out. A language
+whose options are fields with a zero value tells the two apart, as with a pointer in Go. A port
+whose type for an option cannot hold a number that a case states cannot be given it, and that is its
+refusal. Two cases state one below 0, `choice-length-limit.refused.1` and `.2`, which an unsigned
+integer cannot hold. Its reader passes those, as cases run and not skipped, and asserts their
+number.
 
 The default and the upper bound are the library's own: RFC 9110 bounds no field value, and RFC 6838
 only a name. A limit is on a text that is read, and the canonical text is never longer than the text
@@ -420,7 +438,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 7 | its string cannot hold a lone surrogate |
+| `lone_surrogates` | 7 | its string cannot hold a lone surrogate, or is octets |
 
 ## The families
 

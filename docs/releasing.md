@@ -20,9 +20,13 @@ steps in that port's `CLAUDE.md`. What is common is here.
 
 - **A release waits for the owner's word**, for that version of that port, and the word for one
   port is not the word for the next. It is the one thing in the project that does.
-- **A published version is permanent**, on Maven Central and on npm alike.
+- **A published version is permanent**, in every registry, and so is a Go module's tag.
 - **Only the owner publishes.** What an agent does ends at a version held by the registry and
   shown to nobody: a validated deployment on Maven Central, a staged version on npm.
+- **Where nothing holds a version, the owner's approval comes before it is sent.** crates.io and
+  PyPI make a version public at once. A Go module has no registry: its tag `vX.Y.Z` is the release,
+  pushing it is the owner's own act, and none is made until every port is ready to release that
+  version.
 - **No credential is stored in a repository**, and none is printed or exported into a shell.
 - **A release is of a tagged commit on `main`**, `v<version>`, whose CI passed.
 
@@ -42,6 +46,9 @@ Each port by its own Releasing section, on the owner's word for that version of 
 | ---------- | ------------- | ------------------------------------------- |
 | Java       | Maven Central | `ltr8-http-java/CLAUDE.md`, Releasing       |
 | TypeScript | npm           | `ltr8-http-typescript/CLAUDE.md`, Releasing |
+| Python     | PyPI          | to be written                               |
+| Go         | none: its tag | to be written                               |
+| Rust       | crates.io     | to be written                               |
 
 ## After
 
