@@ -18,6 +18,7 @@ body:
       options:
         - Java (io.ltr8:ltr8-http)
         - TypeScript (@ltr8/http)
+        - Go (github.com/ltr8-io/ltr8-http-go)
         - Rust (ltr8-http on crates.io)
     validations:
       required: true
