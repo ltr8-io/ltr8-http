@@ -8,7 +8,7 @@ suite, named in the entry, so that the suite expects it and nothing else.
 
 A port declares each capability of the suite it lacks, and its reader skips exactly the cases a
 declaration marks ([`conformance/cases/README.md`](../conformance/cases/README.md),
-Capabilities). No case of this suite marks a capability.
+Capabilities).
 
 | Port | Declares it lacks |
 | --- | --- |
