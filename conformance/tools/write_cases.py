@@ -547,6 +547,15 @@ def parameters(w: Writer) -> None:
     for n in (1, 2, 20):
         w.read(cases, "parameters", "many", "text/plain" + "".join(f";p{i}=v{i}" for i in range(n)))
     w.read(cases, "parameters", "long", "text/plain;" + "n" * 300 + "=" + "v" * 300)
+    # A name among many, which a port may search for by halving: each place it may stand, first, in
+    # the middle and last, of names that ascend and of names that descend.
+    ascending = [f"p{i}" for i in range(10, 50)]
+    for named in (ascending, ascending[::-1]):
+        text = "text/plain" + "".join(f";{name}=v" for name in named)
+        w.read(cases, "parameters", "many", text)
+        for name in (named[0], named[len(named) // 2], named[-1]):
+            for again in (name, name.upper()):
+                w.read(cases, "parameters", "repeated-among-many", f"{text};{again}=w")
 
 
 def quoted(w: Writer) -> None:
@@ -617,7 +626,11 @@ def first_fault(w: Writer) -> None:
                  "text/plain;a=1;a=\"x\\\u00e9\"", "text/plain;a=1;a=\"\u00e9\"", "text/plain;a=b;c=d;a", "text/plain;=b;a=b", "texthtml;*",
                  "te xt/ht ml", "text/ht ml;a", "text /plain", "text/ plain", " text/plain", "text\t/plain",
                  # A quoted value never closed, holding a character it may not: met first, from the left.
-                 'a/b;c="\u00e9']:  # fmt: skip
+                 'a/b;c="\u00e9',
+                 # A name that repeats: found before whatever follows its value.
+                 "text/plain;a=1;a=2 ", "text/plain;a=1;a=2\t", 'text/plain;a=1;a="2" ', "text/plain;a=1;a=2,b=3",
+                 'text/plain;a=1;a="2"b', "text/plain;a=1;a=2;b", "text/plain;a=1;a=2;b=", 'text/plain;a=1;a=2;b="3',
+                 'text/plain;a=1;a=2;b="\u00e9"', "text/plain;a=1;a=2;b=3 "]:  # fmt: skip
         w.read(cases, "first-fault", "order", text)
 
 

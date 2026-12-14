@@ -27,5 +27,15 @@
 {"id": "first-fault.order.26", "format": "media-type", "input": "text/ plain", "refused": {"reason": "SUBTYPE_LENGTH", "index": 5}},
 {"id": "first-fault.order.27", "format": "media-type", "input": " text/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 0}},
 {"id": "first-fault.order.28", "format": "media-type", "input": "text\t/plain", "refused": {"reason": "TYPE_CHARACTER", "index": 4}},
-{"id": "first-fault.order.29", "format": "media-type", "input": "a/b;c=\"\u00e9", "refused": {"reason": "QUOTED_CHARACTER", "index": 7}}
+{"id": "first-fault.order.29", "format": "media-type", "input": "a/b;c=\"\u00e9", "refused": {"reason": "QUOTED_CHARACTER", "index": 7}},
+{"id": "first-fault.order.30", "format": "media-type", "input": "text/plain;a=1;a=2 ", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.31", "format": "media-type", "input": "text/plain;a=1;a=2\t", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.32", "format": "media-type", "input": "text/plain;a=1;a=\"2\" ", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.33", "format": "media-type", "input": "text/plain;a=1;a=2,b=3", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.34", "format": "media-type", "input": "text/plain;a=1;a=\"2\"b", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.35", "format": "media-type", "input": "text/plain;a=1;a=2;b", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.36", "format": "media-type", "input": "text/plain;a=1;a=2;b=", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.37", "format": "media-type", "input": "text/plain;a=1;a=2;b=\"3", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.38", "format": "media-type", "input": "text/plain;a=1;a=2;b=\"\u00e9\"", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}},
+{"id": "first-fault.order.39", "format": "media-type", "input": "text/plain;a=1;a=2;b=3 ", "refused": {"reason": "DUPLICATE_PARAMETER", "index": 15}}
 ]}
