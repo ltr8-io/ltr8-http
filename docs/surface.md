@@ -4,73 +4,136 @@ A port is the same questions in its language's idiom. This is the map: a questio
 column is asked of every port, under the name its row gives. A name a port adds or changes is
 added or changed here in the same change. An empty cell says the port has no such entry point.
 
-The names are those of each port's first implementation, but for the length of a text, whose rows no
-port has yet. Before a port's first version its names are free; after it, a rename is a major
-version.
+The names of the Java and the TypeScript are those of each port's first implementation. **The
+columns of the Python, the Go and the Rust are a proposal**: none of the three is written. Each is a
+start for the port's writer, who changes a name here where the language asks for another. What is
+proposed beside the names is below, under What is proposed.
+
+Before a port's first version its names are free; after it, a rename is a major version.
 
 ## The value
 
-| Question | Java | TypeScript |
-| --- | --- | --- |
-| A media type | `MediaType`, a final class | `MediaType`, frozen plain data under a branded type |
-| Its type and its subtype, in lower case | `type()`, `subtype()` | `mediaType.type`, `mediaType.subtype` |
-| Its parameters, by name, no name twice | `parameters()`, a sorted `Map<String, String>` | `mediaType.parameters`, a frozen array of `MediaTypeParameter`, `{ name, value }`, in name order |
-| One parameter's value, by its name in any case | `parameters().get(name)`, the name in lower case | `mediaTypeParameter(mediaType, name)` |
-| Its structured syntax suffix, or none | `suffix()` → `Optional<String>` | `mediaTypeSuffix(mediaType)` → `string` or `undefined` |
-| Equality | `equals`, `hashCode` | `mediaTypesEqual(a, b)` |
-| A media type made from where its parts stand in a text | `MediaType.of(text, from, to, slash, subtypeEnd)` | |
+| Question | Java | TypeScript | Python, proposed | Go, proposed | Rust, proposed |
+| --- | --- | --- | --- | --- | --- |
+| A media type | `MediaType`, a final class | `MediaType`, frozen plain data under a branded type | `MediaType`, a class that does not change | `MediaType`, a struct whose fields are not exported | `MediaType`, a struct whose fields are private |
+| Its type and its subtype, in lower case | `type()`, `subtype()` | `mediaType.type`, `mediaType.subtype` | `media_type.type`, `media_type.subtype` | `mediaType.Type()`, `mediaType.Subtype()` | `media_type.type_()`, `media_type.subtype()` |
+| Its parameters, by name, no name twice | `parameters()`, a sorted `Map<String, String>` | `mediaType.parameters`, a frozen array of `MediaTypeParameter`, `{ name, value }`, in name order | `media_type.parameters`, a read-only mapping in name order | `mediaType.Parameters()`, an `iter.Seq2[string, string]` in name order | `media_type.parameters()`, an iterator of `(&str, &str)` in name order |
+| One parameter's value, by its name in any case | `parameters().get(name)`, the name in lower case | `mediaTypeParameter(mediaType, name)` | `media_type.parameter(name)`, a `str` or `None` | `mediaType.Parameter(name)`, and whether there is one | `media_type.parameter(name)`, an `Option<&str>` |
+| Its structured syntax suffix, or none | `suffix()` → `Optional<String>` | `mediaTypeSuffix(mediaType)` → `string` or `undefined` | `media_type.suffix`, a `str` or `None` | `mediaType.Suffix()`, and whether there is one | `media_type.suffix()`, an `Option<&str>` |
+| Equality | `equals`, `hashCode` | `mediaTypesEqual(a, b)` | `==`, `hash` | `mediaType.Equal(other)` | `Eq`, `Hash` |
+| A media type made from where its parts stand in a text | `MediaType.of(text, from, to, slash, subtypeEnd)` | | | | |
 
 ## The media type format
 
-| Question | Java | TypeScript |
-| --- | --- | --- |
-| A read that raises a refusal | `MediaType.parse(text)`, `parser.parse(text)` | `parseMediaType(text)`, `parser.parse(text)` |
-| A read that answers nothing where it refuses | `MediaType.tryParse(text)`, `parser.tryParse(text)` → `Optional` | `tryParseMediaType(text)`, `parser.tryParse(text)` → `undefined` |
-| A read that answers whether the text is one | `MediaType.isValid(text)`, `parser.isValid(text)` | `isValidMediaType(text)`, `parser.isValid(text)` |
-| A read of octets | | |
-| A read of a range of a larger text | `parser.parse(text, from, to, value, refusal)`, `reader.read(text, from, to)` | |
-| Why and where a text is refused, answered without raising | `parser.parse(text, value, refusal)`, a `MediaTypeRefusal` | `mediaTypeRefusal(text)`, `parser.refusal(text)`, frozen data or `undefined` |
-| The refusal that raises as `parse` does | `MediaTypeRefusal.throwing()` | |
-| The value a read makes, the caller's own | `MediaTypeValue`, given the text and where its parts stand | |
-| A value that is one of a fixed set of media types where it equals one | `HeldMediaTypes.holding(...)`, `HeldMediaTypes.COMMON`; `mediaTypes()`, `parse(text)`, `parse(text, from, to)`, `of` | |
-| A read bound once to what it answers | `parser.reader(value, refusal)` → `MediaTypeReader` | |
-| The write: the canonical text | `toString()` | `mediaTypeText(mediaType)` |
+| Question | Java | TypeScript | Python, proposed | Go, proposed | Rust, proposed |
+| --- | --- | --- | --- | --- | --- |
+| A read that raises a refusal | `MediaType.parse(text)`, `parser.parse(text)` | `parseMediaType(text)`, `parser.parse(text)` | `MediaType.parse(text)`, `parser.parse(text)` | `ParseMediaType(text)`, `parser.Parse(text)`, and an `error` | `MediaType::parse(text)`, `parser.parse(text)`, a `Result`, and `FromStr` |
+| A read that answers nothing where it refuses | `MediaType.tryParse(text)`, `parser.tryParse(text)` → `Optional` | `tryParseMediaType(text)`, `parser.tryParse(text)` → `undefined` | `MediaType.try_parse(text)`, `parser.try_parse(text)`, which answer `None` | | `.ok()` of the `Result`, the language's |
+| A read that answers whether the text is one | `MediaType.isValid(text)`, `parser.isValid(text)` | `isValidMediaType(text)`, `parser.isValid(text)` | `MediaType.is_valid(text)`, `parser.is_valid(text)` | `ValidMediaType(text)`, `parser.Valid(text)` | `MediaType::is_valid(text)`, `parser.is_valid(text)` |
+| A read of octets | | | | `ParseMediaType(string(octets))`: a `string` holds any octets | `parse(octets)`, the same read |
+| A read of a range of a larger text | `parser.parse(text, from, to, value, refusal)`, `reader.read(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
+| Why and where a text is refused, answered without raising | `parser.parse(text, value, refusal)`, a `MediaTypeRefusal` | `mediaTypeRefusal(text)`, `parser.refusal(text)`, frozen data or `undefined` | | the `error` of every read | the `Err` of every read |
+| The refusal that raises as `parse` does | `MediaTypeRefusal.throwing()` | | | | |
+| The value a read makes, the caller's own | `MediaTypeValue`, given the text and where its parts stand | | | | |
+| A value that is one of a fixed set of media types where it equals one | `HeldMediaTypes.holding(...)`, `HeldMediaTypes.COMMON`; `mediaTypes()`, `parse(text)`, `parse(text, from, to)`, `of` | | | | |
+| A read bound once to what it answers | `parser.reader(value, refusal)` → `MediaTypeReader` | | | | |
+| The write: the canonical text | `toString()` | `mediaTypeText(mediaType)` | `str(media_type)` | `mediaType.String()` | `Display`, `media_type.to_string()` |
 
 ## The restricted-name format
 
-| Question | Java | TypeScript |
-| --- | --- | --- |
-| Whether a text is a `restricted-name` | `MediaType.isRestrictedName(name)` | `isMediaTypeName(name)` |
+| Question | Java | TypeScript | Python, proposed | Go, proposed | Rust, proposed |
+| --- | --- | --- | --- | --- | --- |
+| Whether a text is a `restricted-name` | `MediaType.isRestrictedName(name)` | `isMediaTypeName(name)` | `is_media_type_name(text)` | `ValidMediaTypeName(text)` | `is_media_type_name(text)` |
 
 ## Options
 
-| Question | Java | TypeScript |
-| --- | --- | --- |
-| The making of a parser from options | `MediaType.parser()` … `build()` | `mediaTypeParser(options)` |
-| The greatest length of a text, in octets of its UTF-8, 1,024 unless it is set and 8,192 at most | `Builder.maxLength` | `maxLength` of `MediaTypeParserOptions` |
-| The least length of a text, in the same octets | `Builder.minLength` | `minLength` |
-| The options on the media type | `Builder.allowParameters`, `types`, `suffixes` | `allowParameters`, `types`, `suffixes` |
-| The options as the parser holds them | `minLength()`, `maxLength()`, `allowParameters()`, `types()`, `suffixes()` | `parser.options`, a `ResolvedMediaTypeParserOptions` |
-| The parser with no option set | `MediaTypeParser.ANY` | |
-| The judgement of a value by the options | `parser.violation(mediaType)` → `Optional<Constraint>` | `parser.violation(mediaType)` → the constraint or `undefined` |
-| Options no parser is made with | `build()` throws `IllegalArgumentException` | `mediaTypeParser` throws `RangeError` |
-| Every way options admit nothing, as data | | `mediaTypeOptionViolations(options)`, each a `MediaTypeOptionViolation`: `rule`, a `MediaTypeOptionRule`, `option`, a `MediaTypeOption`, and `message` |
+| Question | Java | TypeScript | Python, proposed | Go, proposed | Rust, proposed |
+| --- | --- | --- | --- | --- | --- |
+| The making of a parser from options | `MediaType.parser()` … `build()` | `mediaTypeParser(options)` | `MediaTypeParser(max_length=..., types=...)`, each by keyword | `NewMediaTypeParser(MediaTypeOptions{Types: ...})`, and an `error` | `MediaTypeParser::builder()` ... `.build()`, a `Result` |
+| The greatest length of a text, in octets of its UTF-8, 1,024 unless it is set and 8,192 at most | `Builder.maxLength` | `maxLength` of `MediaTypeParserOptions` | `max_length` | `MaxLength` | `max_length(n)` |
+| The least length of a text, in the same octets | `Builder.minLength` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
+| The options on the media type | `Builder.allowParameters`, `types`, `suffixes` | `allowParameters`, `types`, `suffixes` | `allow_parameters`, `types`, `suffixes` | `AllowParameters`, `Types`, `Suffixes` | `allow_parameters(b)`, `types(names)`, `suffixes(names)` |
+| The options as the parser holds them | `minLength()`, `maxLength()`, `allowParameters()`, `types()`, `suffixes()` | `parser.options`, a `ResolvedMediaTypeParserOptions` | `parser.min_length` and the four others | | |
+| The parser with no option set | `MediaTypeParser.ANY` | | `MediaTypeParser()` | `MediaTypeParser{}`, the zero value | `MediaTypeParser::ANY` |
+| The judgement of a value by the options | `parser.violation(mediaType)` → `Optional<Constraint>` | `parser.violation(mediaType)` → the constraint or `undefined` | `parser.violation(media_type)`, a string or `None` | `parser.Violation(mediaType)`, a `Constraint` and whether there is one | `parser.violation(&media_type)`, an `Option<Constraint>` |
+| Options no parser is made with | `build()` throws `IllegalArgumentException` | `mediaTypeParser` throws `RangeError` | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewMediaTypeParser` | `BuildError` from `build()` |
+| Every way options admit nothing, as data | | `mediaTypeOptionViolations(options)`, each a `MediaTypeOptionViolation`: `rule`, a `MediaTypeOptionRule`, `option`, a `MediaTypeOption`, and `message` | | | |
 
 ## A refusal
 
-| Question | Java | TypeScript |
-| --- | --- | --- |
-| A text that is no media type | `MediaTypeSyntaxException` | `MediaTypeSyntaxError`, a `SyntaxError` |
-| Why | `reason()` → `MediaTypeSyntaxException.Reason` | `error.reason`, a `MediaTypeSyntaxReason` |
-| The fourteen reasons | `NO_SLASH` … `DUPLICATE_PARAMETER` | the same fourteen, as strings |
-| Where, or no position | `index()`, -1 for none | `error.index`, absent for none |
-| What is wrong, in words | `detail()`; `MediaTypeSyntaxException.detail(text, from, to, reason, index)` of a refusal's arguments | `error.detail`, and `detail` of a refusal |
-| The text refused | `text()` | |
-| A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` |
-| Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES` | `error.constraint`, a `MediaTypeConstraint`, the same names |
-| The media type the options refused, or none where its length was refused | `mediaType()` → `Optional<MediaType>` | `error.mediaType`, absent for none |
-| A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `constraint` and `length` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` |
+| Question | Java | TypeScript | Python, proposed | Go, proposed | Rust, proposed |
+| --- | --- | --- | --- | --- | --- |
+| A text that is no media type | `MediaTypeSyntaxException` | `MediaTypeSyntaxError`, a `SyntaxError` | `MediaTypeSyntaxError` | `*ParseError` | `MediaTypeError::Syntax` |
+| Why | `reason()` → `MediaTypeSyntaxException.Reason` | `error.reason`, a `MediaTypeSyntaxReason` | `error.reason`, whose type is `Reason` | `Reason` | `reason`, a `Reason` |
+| The fourteen reasons | `NO_SLASH` … `DUPLICATE_PARAMETER` | the same fourteen, as strings | the same fourteen, as strings | `ReasonNoSlash` ... `ReasonDuplicateParameter`, whose text is the suite's | `NoSlash` ... `DuplicateParameter` |
+| Where, or no position | `index()`, -1 for none | `error.index`, absent for none | `error.index`, `None` for none | `Index`, -1 for none | `index`, an `Option<usize>` |
+| What is wrong, in words | `detail()`; `MediaTypeSyntaxException.detail(text, from, to, reason, index)` of a refusal's arguments | `error.detail`, and `detail` of a refusal | the error's message | the error's message | the error's message |
+| The text refused | `text()` | | | | |
+| A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` | `MediaTypeConstraintError` | `*ConstraintError` | `MediaTypeError::Constraint` |
+| Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES` | `error.constraint`, a `MediaTypeConstraint`, the same names | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, whose text is the field's name: `AllowParameters` | `constraint`, a `Constraint`: `AllowParameters` |
+| The media type the options refused, or none where its length was refused | `mediaType()` → `Optional<MediaType>` | `error.mediaType`, absent for none | `error.media_type`, `None` for none | `MediaType`, a pointer, `nil` for none | `media_type`, an `Option<MediaType>` |
+| A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `constraint` and `length` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` | | | |
 
 The reason, the index and the constraint are the same in every port, and the constraint is named
 as its option is, in the port's own casing. The message, the text quoted, the media type refused
 and any cause are each port's own.
+
+Either refusal is a `MediaTypeError`, a `ValueError`, in the Python as proposed.
+
+## What is proposed
+
+The types are decided: a text is each language's own, and a media type is a small type of the
+library's. The rest is proposed.
+
+**What the host answers rightly, and what it does not.** Each was run over the 2,176 media types and
+texts that are none of the suite, those with no options, with Python 3.11 and 3.15 and Go 1.27.5.
+Rust's standard library reads none.
+
+| Question | Python, `email.headerregistry` | Go, `mime` |
+| --- | --- | --- |
+| What it takes that the suite refuses, of 1,139 | 371: any character beyond ASCII in a name among them | 319: `texthtml`, `*/*`, `text /plain`, a name over 127 characters, and a line feed about a `;` |
+| What it refuses that the suite takes, of 1,037 | 21: an empty parameter, `text/html;;a=b` | 10: the same |
+| What it reads otherwise | 8: `charset` is not in lower case | 89: `"\b"` is read with its `\`, and a name with `*` is joined or decoded, by RFC 2231 |
+| Writing | none of one spelling | six of 1,037 differ beside its space after `;`: a `{` or a `}` is written with no quotes |
+| Why and where | no | no |
+
+So each port reads and writes a media type by itself, and none hands a text to its host.
+
+**The Python.**
+
+- It is imported as `ltr8.http`.
+- A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
+  It asks the cases of a lone surrogate, since a `str` holds one.
+- A character is judged against ASCII's and never by `str.isalnum`, `\d` or `re.IGNORECASE`, which
+  take letters and digits of other scripts. `$` matches before a line feed that ends the text, so a
+  pattern ends in `\Z`.
+- The length of a text is the octets of its UTF-8. `len(text)` is that number where
+  `text.isascii()`, which reads no character of the text. Another text of more characters than the
+  limit is past it, and one of fewer is counted.
+- An option is unset where it is `None`. An empty list admits nothing, and is refused. `types` and
+  `suffixes` take any iterable of `str` but a `str`, which is a `TypeError`: `types="text"` would be
+  four names.
+
+**The Go.**
+
+- A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and
+  its octets. The port declares that it lacks `lone_surrogates`.
+- `MediaType` holds a slice, so `==` does not compile, and `Equal` is the comparison. `String()` is
+  a key of a map: two media types are equal where their texts are.
+- Its zero value is no media type, since no read gives one.
+- `MaxLength` and `MinLength` are each a `*int`, unset where `nil`, and `AllowParameters` a `*bool`,
+  since it is true until it is set. Go 1.26 writes them as `new(64)` and `new(false)`. `Types` and
+  `Suffixes` are unset where `nil`; one that is empty and not `nil` admits nothing, and is refused.
+- The package is proposed as `httpfield`, in the module `github.com/ltr8-io/ltr8-http-go`. Its
+  caller imports the standard library's `net/http` too, and of two packages named `http` one has to
+  be renamed at each import. Each name in it says `MediaType`, since other fields are to join it.
+
+**The Rust.**
+
+- A text is anything that gives its bytes, a `str` or bytes that may be no UTF-8, and an index
+  counts bytes. One read serves both. The port declares that it lacks `lone_surrogates`.
+- The type is `type_()`, since `type` is a word of the language.
+- A length is a `usize`, unset where the builder is not given it. It cannot be given the two the
+  suite states below zero; the contract's section The length of a text says what the reader does
+  with them. An empty list admits nothing, and is refused.
+- The crate needs `alloc` alone.
