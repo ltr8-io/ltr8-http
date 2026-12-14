@@ -48,7 +48,7 @@ Each port by its own Releasing section, on the owner's word for that version of 
 | TypeScript | npm           | `ltr8-http-typescript/CLAUDE.md`, Releasing |
 | Python     | PyPI          | to be written                               |
 | Go         | none: its tag | to be written                               |
-| Rust       | crates.io     | to be written                               |
+| Rust       | crates.io     | not written yet                             |
 
 ## After
 
