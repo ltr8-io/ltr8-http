@@ -407,6 +407,9 @@ the first broken.
 | `types` | an array of names | a type that is one of them, compared without ASCII case | `types` |
 | `suffixes` | an array of names | a subtype that is one of them or ends `+` and one of them, compared without ASCII case | `suffixes` |
 
+A list is a set: one that names a thing twice, in one case or in two, admits what it would named
+once.
+
 A parser is not built, and the case is `{"options": true}`, where `types` or `suffixes` is empty,
 which would admit nothing, where `min_length` is negative, where `max_length` is 0, negative or
 above 8,192, where `min_length` is above `max_length`, set or by default, where `types` holds a name
@@ -428,6 +431,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`choice-length-limit`](choice-length-limit.json) | 79 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 44 | Characters beyond ASCII in a quoted value, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`first-fault`](first-fault.json) | 29 | Texts breaking two rules, refused for the one judged first | this README's order |
+| [`host-patterns`](host-patterns.json) | 75 | Texts that a host's pattern or its classes of characters take and the grammar does not: digits of other scripts, letters that fold to ASCII's, a line's end where a pattern's `$` may match; lists of an option that name one thing twice | RFC 6838 section 4.2, RFC 9110 sections 5.6.2, 5.6.3; this README, The options |
 | [`media-ranges`](media-ranges.json) | 24 | `Accept`'s media ranges, `*` beside other characters, and a type beyond ASCII before `/*` | RFC 6838 section 4.2, RFC 9110 section 12.5.1; The choices |
 | [`module-tables`](module-tables.json) | 49 | Texts first stated in one port's own test tables; no port is the reference | as each case's rule |
 | [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2, against RFC 9110's `token`: The choices |
@@ -437,7 +441,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 2,744 | | |
+| Total | 2,819 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section

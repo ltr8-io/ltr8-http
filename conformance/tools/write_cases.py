@@ -377,6 +377,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     module_tables(w)
     sampled(w)
     length_limit(w)
+    host_patterns(w)
     return w.families, []
 
 
@@ -795,6 +796,36 @@ def length_limit(w: Writer) -> None:
                     {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
                     {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
         w.refused(cases, family, "refused", options)
+
+
+def host_patterns(w: Writer) -> None:
+    cases = w.family(
+        "host-patterns",
+        "Texts that a host's pattern or its classes of characters take, and the grammar does not:"
+        " digits of other scripts, letters that fold to ASCII's, and a line's end where a pattern's"
+        " $ may match; and lists of an option that name one thing twice.",
+    )
+    # An Arabic, a fullwidth and a superscript digit; a long s, a Kelvin sign and a dotless i, each
+    # an s, a k or an i to a pattern or a fold that takes no notice of case.
+    for c in "\u0660\uff11\u00b2\u017f\u212a\u0131":
+        for text in [f"{c}ext/plain", f"te{c}t/plain", f"text/{c}lain", f"text/pl{c}in",
+                     f"text/plain;a{c}=b", f"text/plain;a={c}", f"text/plain;a=b{c}"]:  # fmt: skip
+            w.read(cases, "host-patterns", "character", text)
+        w.name(cases, "host-patterns", "name", c + "x")
+        w.name(cases, "host-patterns", "name", "x" + c)
+    for text in ["text/plain\n", "text/plain\r\n", "text/plain;\n", 'text/plain;a="b"\n', "\ntext/plain",
+                 "text\n/plain", "text/plain;a=b\n;c=d", "text/plain;a=b\r\n\t;c=d"]:  # fmt: skip
+        w.read(cases, "host-patterns", "line-end", text)
+    for name in ["json\n", "\njson", "js\non", "json\r\n"]:
+        w.name(cases, "host-patterns", "name", name)
+    for opts, text in [({"types": ["text", "TEXT", "text"]}, "text/html"),
+                       ({"types": ["text", "TEXT", "text"]}, "image/png"),
+                       ({"suffixes": ["json", "JSON"]}, "application/ld+json"),
+                       ({"suffixes": ["json", "JSON"]}, "application/xml")]:  # fmt: skip
+        w.read(cases, "host-patterns", "twice", text, opts)
+    for opts in [{"types": ["te\u017ft"]}, {"suffixes": ["\u017fvg"]}, {"types": ["text\n"]},
+                 {"suffixes": ["json\n"]}, {"types": ["\u0660"]}]:  # fmt: skip
+        w.refused(cases, "host-patterns", "refused", opts)
 
 
 def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
