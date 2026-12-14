@@ -155,9 +155,19 @@ def is_tchar(c: str) -> bool:
     return c in TCHAR
 
 
-def scan(units: list[str]):
+def characters(part: list[str], octets: bool) -> int:
+    """The characters that a name's length is judged by. Of octets, one from 80 to BF counts none,
+    and a part that holds an octet is not the empty one."""
+    if not octets:
+        return len(part)
+    counted = sum(not "\x80" <= c <= "\xbf" for c in part)
+    return max(counted, 1) if part else 0
+
+
+def scan(units: list[str], octets: bool = False):
     """``("accepted",)`` or ``("refused", reason, index)``, the index None where the reason names
-    none. ``units`` are the text's code points."""
+    none. ``units`` are the text's code points, or its ``octets``, each as the character of its
+    number."""
     to = len(units)
     slash = units.index("/") if "/" in units else to
     if slash == to:
@@ -169,12 +179,12 @@ def scan(units: list[str]):
     sub_star = sub_end - slash - 1 == 1 and units[slash + 1] == "*"
     if type_star or sub_star:
         return ("refused", "MEDIA_RANGE", 0 if type_star else slash + 1)
-    if not 1 <= slash <= MAX_NAME:
+    if not 1 <= characters(units[:slash], octets) <= MAX_NAME:
         return ("refused", "TYPE_LENGTH", 0)
     refused = name_refused(units, 0, slash)
     if refused >= 0:
         return ("refused", "TYPE_CHARACTER", refused)
-    if not 1 <= sub_end - slash - 1 <= MAX_NAME:
+    if not 1 <= characters(units[slash + 1 : sub_end], octets) <= MAX_NAME:
         return ("refused", "SUBTYPE_LENGTH", slash + 1)
     refused = name_refused(units, slash + 1, sub_end)
     if refused >= 0:
@@ -241,9 +251,8 @@ def scan_name(units: list[str]):
 # The options, as the README states them.
 
 
-def length_refusal(options: dict, text: str) -> str | None:
-    """The option the length of ``text`` breaks, in octets of UTF-8, a lone surrogate three."""
-    length = len(text.encode("utf-8", "surrogatepass"))
+def length_refusal(options: dict, length: int) -> str | None:
+    """The option that a text of ``length`` octets breaks."""
     if length < options.get("min_length", 0):
         return "min_length"
     return "max_length" if length > options.get("max_length", MAX_LENGTH) else None
@@ -316,7 +325,8 @@ class Writer:
         if options:
             case["options"] = options
         case["input"] = lc.text(text)
-        length = length_refusal(options or {}, text)
+        # Octets of UTF-8, a lone surrogate three.
+        length = length_refusal(options or {}, len(text.encode("utf-8", "surrogatepass")))
         if length and family != "choice-length-limit":
             raise SystemExit(f"{text!r}: of a length refused, in a family not of it")
         broken = constraint(options or {}, value) if value is not None else None
@@ -336,6 +346,34 @@ class Writer:
                 )
         cases.append(case)
         return case
+
+    def read_octets(
+        self, cases: list[dict], family: str, group: str, octets: bytes, options=None
+    ) -> None:
+        """Octets that are no UTF-8, which neither grammar of a media type reads. One of octets that
+        RFC 9110 alone reads, as ``obs-text``, rests on the library's choice."""
+        if not builds(options or {}):
+            raise SystemExit(f"{options}: octets read under options that make no parser")
+        text = octets.decode("latin-1")
+        answer = scan(list(text), octets=True)
+        if answer[0] == "accepted" or derive(text) is not None:
+            raise SystemExit(f"{octets!r}: the scan answers {answer}, and a grammar reads it")
+        if (derive(text, rfc=True) is not None) != (family == "choice-obs-text"):
+            raise SystemExit(f"{octets!r}: RFC 9110's answer is of another family")
+        case = {"id": self.next_id(family, group), "format": "media-type"}
+        if options:
+            case["options"] = options
+        case["octets"] = octets.hex()
+        length = length_refusal(options or {}, len(octets))
+        case["refused"] = {"constraint": length} if length else refusal(answer)
+        cases.append(case)
+
+    def name_octets(self, cases: list[dict], family: str, group: str, octets: bytes) -> None:
+        """Octets that are no UTF-8, and so no ``restricted-name``."""
+        if re.fullmatch(RESTRICTED_NAME, octets.decode("latin-1"), re.DOTALL):
+            raise SystemExit(f"{octets!r}: the grammar reads it")
+        case = {"id": self.next_id(family, group), "format": "restricted-name"}
+        cases.append({**case, "octets": octets.hex(), "accepted": False})
 
     def refused(self, cases: list[dict], family: str, group: str, options: dict) -> None:
         """A case of options no parser is made with."""
@@ -378,6 +416,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     sampled(w)
     length_limit(w)
     host_patterns(w)
+    no_utf8(w)
     return w.families, []
 
 
@@ -572,6 +611,15 @@ def obs_text(w: Writer) -> None:
         w.read(cases, "choice-obs-text", "quoted", f'text/plain;a="x{c}y"')
         w.read(cases, "choice-obs-text", "pair", f'text/plain;a="\\{c}"')
         w.read(cases, "choice-obs-text", "later", f'text/plain;b=c;a="x{c}"')
+    # The same as octets that are no UTF-8, which RFC 9110 reads one at a time.
+    for bad in OBS_OCTETS:
+        for before, after in [
+            (b'a="', b'"'),
+            (b'a="x', b'y"'),
+            (b'a="\\', b'"'),
+            (b'b=c;a="x', b'";d=e'),
+        ]:
+            w.read_octets(cases, "choice-obs-text", "octets", b"text/plain;" + before + bad + after)
 
 
 def canonical_text(w: Writer) -> None:
@@ -796,6 +844,14 @@ def length_limit(w: Writer) -> None:
                     {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
                     {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
         w.refused(cases, family, "refused", options)
+    # Octets that are no UTF-8, each of them one of the length, whether or not it begins a character.
+    for n in (MAX_LENGTH, MAX_LENGTH + 1):
+        for text in [octets(n - 1).encode() + b"\xbf", b"a/b;" + b"\xbf" * (n - 4), b"\xbf" * n, b"\xff" * n,
+                     octets(n - 1, "\u00e9").encode() + b"\xbf"]:  # fmt: skip
+            w.read_octets(cases, family, "octets", text)
+    for n in (12, 13, 14):
+        for text in [octets(n - 1).encode() + b"\xbf", octets(n - 1, "\u00e9").encode() + b"\xbf"]:
+            w.read_octets(cases, family, "octets", text, {"min_length": 13, "max_length": 13})
 
 
 def host_patterns(w: Writer) -> None:
@@ -826,6 +882,80 @@ def host_patterns(w: Writer) -> None:
     for opts in [{"types": ["te\u017ft"]}, {"suffixes": ["\u017fvg"]}, {"types": ["text\n"]},
                  {"suffixes": ["json\n"]}, {"types": ["\u0660"]}]:  # fmt: skip
         w.refused(cases, "host-patterns", "refused", opts)
+
+
+# An octet that continues nothing, one that UTF-8 never has, a character cut, one whole and one that
+# continues nothing after it, and the three octets that UTF-8 would give a surrogate.
+OBS_OCTETS = (b"\xbf", b"\xff", b"\xc3", "\u00e9".encode() + b"\x80", b"\xed\xa0\x80")
+
+
+def no_utf8(w: Writer) -> None:
+    family = "no-utf8"
+    cases = w.family(
+        family,
+        "Octets that are no UTF-8 of a text, refused: in each place of a media type and at its end,"
+        " beside a whole character beyond ASCII and beside other faults, and in names of 127"
+        " characters and about it, which are counted in characters.",
+    )
+
+    def add(group: str, *texts: bytes, options: dict | None = None) -> None:
+        for text in texts:
+            w.read_octets(cases, family, group, text, options)
+
+    e_acute, grinning = "\u00e9".encode(), "\U0001f600".encode()
+    add("alone", b"\xbf", b"\x80" * 8, b"\xff", b"\xc3", b"\xe2\x82", b"\xf0\x9f\x98")
+    # An octet that continues nothing in front of each, and one that begins a character at each
+    # place and in the stead of what is there.
+    text = b'a/b+c; d=e ;f="g\\h"'
+    quoted = range(text.index(b'"') + 1, len(text))
+    for at in range(len(text) + 1):
+        if at not in quoted:
+            add("added", text[:at] + b"\xbf" + text[at:])
+    for at in range(len(text)):
+        if at not in quoted:
+            add("placed", text[:at] + b"\xc3" + text[at + 1 :])
+    # Each kind at the end of a text, after each part that may end one.
+    for bad in (b"\x80", b"\xff", b"\xc3", b"\xe2\x82", b"\xf0\x9f\x98", b"\xc0\xaf", b"\xe0\x80\xaf",
+                b"\xed\xa0\x80", b"\xf4\x90\x80\x80"):  # fmt: skip
+        add("end", *(before + bad for before in (b"text/", b"text/plain", b"text/plain;", b"text/plain;a",
+                                                 b"text/plain;a=", b"text/plain;a=b", b'text/plain;a="b"')))  # fmt: skip
+    # A name's length is its characters: each octet but those from 80 to BF is one. The length is
+    # judged before any character of the name, and a name of one octet or more is not empty.
+    a = b"a"
+    names = [a * 126 + b"\xbf", a * 127 + b"\xbf", a * 128 + b"\xbf", b"\xbf" + a * 127, b"\xbf" + a * 128,
+             a * 64 + b"\xbf" + a * 63, a * 64 + b"\xbf" + a * 64, a * 126 + b"\xff", a * 127 + b"\xff",
+             a * 126 + b"\xc3", a * 127 + b"\xc3", a * 126 + b"\xf0\x9f\x98", a * 127 + b"\xf0\x9f\x98",
+             a * 126 + e_acute + b"\xbf", a * 127 + e_acute + b"\xbf", a * 125 + e_acute + b"\xff",
+             a * 126 + e_acute + b"\xff", a * 126 + grinning + b"\xbf", a * 127 + grinning + b"\xbf",
+             a * 127 + b"\xbf" * 100, b"\xbf" * 127, b"\xbf" * 128, b"\xbf" * 300, b"\xff" * 127, b"\xff" * 128,
+             b"\xc3" * 127, b"\xc3" * 128, b"\xed\xa0\x80" * 127, b"\xed\xa0\x80" * 128,
+             b"\xc0\x80" * 127, b"\xc0\x80" * 128, a * 126 + b"\xbf\xff", a * 127 + b"\xbf\xff"]  # fmt: skip
+    for name in names:
+        add("type-length", name + b"/plain")
+        add("subtype-length", b"text/" + name)
+        add("subtype-length-parameters", b"text/" + name + b" ;a=b")
+    # A whole character beyond ASCII beside a fault.
+    for whole in (e_acute, grinning):
+        add("whole", whole + b"\xbf/plain", b"\xbf" + whole + b"/plain", b"t" + whole + b"\xff/plain",
+            b"text/" + whole + b"\xbf", b"text/p" + whole + b"\xbf", b"text/plain" + whole + b"\xff",
+            b"text/plain;" + whole + b"\xbf=c", b"text/plain;a" + whole + b"\xbf=c",
+            b"text/plain;a=" + whole + b"\xbf", b"text/plain;a=b" + whole + b"\xbf",
+            b"text/plain " + whole + b"\xbf", whole + b"\xbf")  # fmt: skip
+    # The order: the slash, a range, the type and the subtype, each by its length and then by its
+    # characters, and the parameters from the left.
+    add("order", b"text\xbf", b"*\xbf/plain", b"\xbf*/plain", b"text/*\xbf", b"*/\xbf", b"\xbf/*", b"/\xbf",
+        b"\xbf/", b"\xbf/\xbf", b"\xbf/" + a * 128, a * 128 + b"/\xbf", b" text/plain\xbf", b"te xt/pl\xbfain",
+        b"\xffext/pl ain", b"text/plain \xbf", b"text/plain\xbf ", b"text/plain \xbf;a=b", b"text/plain;a=b \xbf",
+        b"text/plain;a=b;A\xbf=c", b"text/plain;a=b;A=\xbf", b"text/plain;a=b;A=c\xbf", b"text/plain;a=b;A=c;\xbf=d",
+        b'text/plain;a="b\xbf', b'text/plain;a="b"\xbf"', b'text/plain;a="\\\xbf', b'text/plain;a="\x01\xbf"',
+        b'text/plain;a="\xbf\x01"', b'text/plain;a="b" \xbf', b"text/plain;=\xbf", b"text/plain;a\xbf",
+        b"text/pl/ain\xbf", b"text/plain\xbf/", b"text/plain;a=b=\xbf", b"text\xbf/plain/")  # fmt: skip
+    # The form is judged before an option of it, and the length in octets before the form.
+    for options in ({"types": ["image"]}, {"allow_parameters": False}, {"suffixes": ["json"]}):
+        add("options", b"text/plain\xbf", b"text/plain;a=b\xbf", options=options)
+    for name in [a * 126 + b"\xff", a * 127 + b"\xbf", a * 127 + b"\xff", b"\xbf", b"a\xbf", b"\xffa", b"a\xc3",
+                 b"a" + e_acute + b"\xbf", b"\xbf" * 127, b"\xbf" * 128, b"svg+\xbf"]:  # fmt: skip
+        w.name_octets(cases, family, "name", name)
 
 
 def choices(suite: list[lc.Family]) -> dict[str, list[str]]:

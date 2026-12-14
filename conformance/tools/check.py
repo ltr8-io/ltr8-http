@@ -69,12 +69,13 @@ SPEC = lc.Spec(
                 "NO_VALUE": True,
                 "DUPLICATE_PARAMETER": True,
             },
+            octets=True,
             constraints=frozenset(OPTIONS),
             defaults=frozenset({"max_length"}),
             value=MEDIA_TYPE,
             options_refused=True,
         ),
-        "restricted-name": lc.Format("restricted-name", whether=True),
+        "restricted-name": lc.Format("restricted-name", octets=True, whether=True),
     }
 )
 
