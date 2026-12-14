@@ -567,6 +567,20 @@ def quoted(w: Writer) -> None:
         w.read(cases, "quoted", "forms", text)
 
 
+def lead_pairs() -> list[str]:
+    """The first and the last character that each octet from C2 to F4 begins in UTF-8, by the Unicode
+    Standard's Table 3-7: 102 characters, of 256 octets."""
+    pairs = []
+    for lead in range(0xC2, 0xF5):
+        least = {0xE0: 0xA0, 0xF0: 0x90}.get(lead, 0x80)
+        greatest = {0xED: 0x9F, 0xF4: 0x8F}.get(lead, 0xBF)
+        after = (lead >= 0xE0) + (lead >= 0xF0)
+        first = bytes([lead, least]) + b"\x80" * after
+        last = bytes([lead, greatest]) + b"\xbf" * after
+        pairs.append((first + last).decode())
+    return pairs
+
+
 def beyond_ascii(w: Writer) -> None:
     cases = w.family(
         "beyond-ascii",
@@ -582,6 +596,13 @@ def beyond_ascii(w: Writer) -> None:
         for c in BEYOND_ASCII:
             w.read(cases, "beyond-ascii", "long-type", "t" * n + c + "/plain")
             w.read(cases, "beyond-ascii", "long-subtype", "text/" + "p" * n + c)
+    # A name of 127 characters and of 128 that holds two of each octet that begins a character, so
+    # that a count wrong of one of them gives the other answer.
+    every = "".join(lead_pairs())
+    for n in (127, 128):
+        name = "a" * (n - len(every)) + every
+        w.read(cases, "beyond-ascii", "lead", name + "/plain")
+        w.read(cases, "beyond-ascii", "lead", "text/" + name)
 
 
 def first_fault(w: Writer) -> None:
@@ -852,6 +873,10 @@ def length_limit(w: Writer) -> None:
     for n in (12, 13, 14):
         for text in [octets(n - 1).encode() + b"\xbf", octets(n - 1, "\u00e9").encode() + b"\xbf"]:
             w.read_octets(cases, family, "octets", text, {"min_length": 13, "max_length": 13})
+    # Each octet that begins a character is counted, with those that follow it.
+    every = "a/b;" + "".join(lead_pairs())
+    for n in (len(every.encode()), len(every.encode()) - 1):
+        add("lead", every, {"max_length": n})
 
 
 def host_patterns(w: Writer) -> None:
