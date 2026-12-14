@@ -37,8 +37,8 @@ None.
   Rust.** The text is a media type and an option refuses it, and the two hand it over, as
   `mediaType()` and `error.mediaType`, so that a caller who takes it after all reads no text again.
   A refusal in the Rust holds nothing of the text, so that it can be logged. A caller there reads
-  the text with no option, and asks `parser.violation(&media_type)` which option it breaks. Each
-  names the same option, and the suite asks for no media type of a refusal.
+  the text with no option on the media type, and asks `parser.violation(&media_type)` which option
+  it breaks. Each names the same option, and the suite asks for no media type of a refusal.
 - **The message of a refusal quotes the text in the Java and the TypeScript**, or the media type
   that an option refuses, shortened and with its controls escaped. The Rust's says what is wrong and
   where, and quotes nothing.

@@ -72,7 +72,7 @@ Before a port's first version its names are free; after it, a rename is a major 
 | The text refused | `text()` | | | | |
 | A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` | `MediaTypeConstraintError` | `*ConstraintError` | `MediaTypeError::Constraint` |
 | Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES` | `error.constraint`, a `MediaTypeConstraint`, the same names | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, whose text is the field's name: `AllowParameters` | `constraint`, a `Constraint`: `AllowParameters` |
-| The media type the options refused, or none where its length was refused | `mediaType()` → `Optional<MediaType>` | `error.mediaType`, absent for none | `error.media_type`, `None` for none | `MediaType`, a pointer, `nil` for none | none: the refusal holds no media type. A read with no option gives it, and `parser.violation(&media_type)` the option it breaks |
+| The media type the options refused, or none where its length was refused | `mediaType()` → `Optional<MediaType>` | `error.mediaType`, absent for none | `error.media_type`, `None` for none | `MediaType`, a pointer, `nil` for none | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(&media_type)` the option it breaks |
 | A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `constraint` and `length` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` | | | |
 
 The reason, the index and the constraint are the same in every port, and the constraint is named
@@ -142,7 +142,8 @@ So each port reads and writes a media type by itself, and none hands a text to i
 - A `MediaType` is made by a read and by nothing else.
 - **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
   logged. So a refusal by an option holds no media type. A caller who wants it reads the text with
-  no option, and asks `parser.violation(&media_type)` which option it breaks.
+  no option on the media type, and asks `parser.violation(&media_type)` which option it breaks. That
+  read is given the same `max_length`, where the parser raises it.
 - A length is a `usize`, unset where the builder is not given it. It cannot be given the two the
   suite states below zero; the contract's section The length of a text says what the reader does
   with them. An empty list admits nothing, and is refused. A setter called twice keeps the second.
