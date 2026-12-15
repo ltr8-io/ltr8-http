@@ -30,7 +30,7 @@ history and release steps. Its issues are here.
 | Java       | `../ltr8-http-java`       | `ltr8-io/ltr8-http-java`       | `io.ltr8:ltr8-http`, Maven Central             |
 | TypeScript | `../ltr8-http-typescript` | `ltr8-io/ltr8-http-typescript` | `@ltr8/http`, npm                              |
 | Python     | `../ltr8-http-python`     | `ltr8-io/ltr8-http-python`     | `ltr8-http`, PyPI                              |
-| Go         | `../ltr8-http-go`         | `ltr8-io/ltr8-http-go`         | `github.com/ltr8-io/ltr8-http-go`, a Go module |
+| Go         | `../ltr8-http-go`         | `ltr8-io/ltr8-http-go`         | `ltr8.io/http`, a Go module |
 | Rust       | `../ltr8-http-rust`       | `ltr8-io/ltr8-http-rust`       | `ltr8-http`, crates.io                         |
 
 A new port's directory is `../ltr8-http-<language>` and its repository

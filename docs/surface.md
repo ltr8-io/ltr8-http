@@ -173,7 +173,7 @@ proposed.
   read is given the same `MaxLength`, where the parser raises it.
 - A `MediaTypeReason` and a `MediaTypeConstraint` are each a `string`. A later version may add one,
   so a `switch` over one has a `default`.
-- The package is `httpfield`, in the module `github.com/ltr8-io/ltr8-http-go`. Its caller imports
+- The package is `httpfield`, in the module `ltr8.io/http`. Its caller imports
   the standard library's `net/http` too, and of two packages named `http` one has to be renamed at
   each import. Each name in it says `MediaType`, since other fields are to join it.
 
