@@ -74,8 +74,9 @@ Before a port's first version its names are free; after it, a rename is a major 
 | A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `constraint` and `length` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` | | | |
 
 The reason, the index and the constraint are the same in every port, and the constraint is named
-as its option is, in the port's own casing. The message, the text quoted, the media type refused
-and any cause are each port's own.
+as its option is, in the port's own casing. The message is each port's own. By the rule of every
+ltr8 library it holds nothing of the text, and nor does a field or a cause (Differences, A refusal
+by an option). The Java and the TypeScript do not yet keep it.
 
 Either refusal is a `MediaTypeError`, a `ValueError`, in the Python. In the Go each is a
 type of its own, a pointer that `errors.AsType` and `errors.As` find. In the Rust the two are the
