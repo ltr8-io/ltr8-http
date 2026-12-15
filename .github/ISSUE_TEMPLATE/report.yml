@@ -19,7 +19,7 @@ body:
         - Java (io.ltr8:ltr8-http)
         - TypeScript (@ltr8/http)
         - Python (ltr8-http on PyPI)
-        - Go (github.com/ltr8-io/ltr8-http-go)
+        - Go (ltr8.io/http)
         - Rust (ltr8-http on crates.io)
     validations:
       required: true

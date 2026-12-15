@@ -29,7 +29,7 @@ The project is being set up. Every port holds a first implementation, and nothin
 | Java       | [ltr8-http-java](https://github.com/ltr8-io/ltr8-http-java)             | `io.ltr8:ltr8-http`               | nothing       | Java 21                       |
 | TypeScript | [ltr8-http-typescript](https://github.com/ltr8-io/ltr8-http-typescript) | `@ltr8/http`                      | nothing       | Node 24, or a current browser |
 | Python     | [ltr8-http-python](https://github.com/ltr8-io/ltr8-http-python)         | `ltr8-http`                       | nothing       | Python 3.11                   |
-| Go         | [ltr8-http-go](https://github.com/ltr8-io/ltr8-http-go)                 | `github.com/ltr8-io/ltr8-http-go` | nothing       | Go 1.26                       |
+| Go         | [ltr8-http-go](https://github.com/ltr8-io/ltr8-http-go)                 | `ltr8.io/http` | nothing       | Go 1.26                       |
 | Rust       | [ltr8-http-rust](https://github.com/ltr8-io/ltr8-http-rust)             | `ltr8-http`                       | nothing       | Rust 1.85                     |
 
 This table is the record of what is released, and is changed with each release. Each port's
