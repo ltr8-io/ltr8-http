@@ -818,17 +818,9 @@ WIDE = ("\u00e9", "\u20ac", "\U0001f600")
 HIGH, LOW = "\ud800", "\udc00"
 
 
-def octets(n: int, character: str = "") -> str:
-    """A text of ``n`` octets: a media type, or with ``character`` one ended by as many of it as
-    fit, up to 300, which no media type holds."""
-    size = len(character.encode("utf-8", "surrogatepass"))
-    wide = character * min(300, (n - 4) // size) if character else ""
-    plain = "a/b;" + "c=" + "d" * n
-    return plain[: n - size * min(300, (n - 4) // size if size else 0)] + wide
-
-
-def points(n: int, character: str) -> str:
-    """A text of ``n`` code points, ended by as many of ``character`` as fit, up to 300."""
+def points(n: int, character: str = "") -> str:
+    """A text of ``n`` code points: a media type, or with ``character`` one ended by as many of it
+    as fit, up to 300, which no media type holds."""
     wide = character * min(300, n - 4)
     return ("a/b;c=" + "d" * n)[: n - len(wide)] + wide
 
@@ -847,7 +839,7 @@ def length_limit(w: Writer) -> None:
 
     for n in (MAX_LENGTH, MAX_LENGTH + 1):
         for character in ("", *WIDE):
-            add("default", octets(n, character))
+            add("default", points(n, character))
         # What is counted is the text as it is written, its spaces and its escapes with it.
         for text in ["a/b;" + " " * (n - 7) + "c=d", "a/b" + ";" * (n - 3),
                      'a/b;c="' + "\\d" * ((n - 8) // 2) + "e" * (n % 2) + '"']:  # fmt: skip
@@ -857,20 +849,20 @@ def length_limit(w: Writer) -> None:
                      "a/b" + " " * (n - 3)]:  # fmt: skip
             add("malformed", text)
         for lone in (HIGH, LOW):
-            add("lone-surrogate", octets(n - 3) + lone)
+            add("lone-surrogate", points(n - 1) + lone)
     for n in (UPPER, UPPER + 1):
         for character in ("", *WIDE):
-            add("upper-bound", octets(n, character), {"max_length": UPPER})
-    for text in [octets(UPPER - 1), octets(UPPER)]:
+            add("upper-bound", points(n, character), {"max_length": UPPER})
+    for text in [points(UPPER - 1), points(UPPER)]:
         add("upper-bound", text, {"min_length": UPPER, "max_length": UPPER})
     for n in (12, 13, 14):
         for character in ("", *WIDE, LOW):
-            add("set", octets(n, character), {"min_length": 13, "max_length": 13})
+            add("set", points(n, character), {"min_length": 13, "max_length": 13})
     for options, n in [({"min_length": 13}, 12), ({"min_length": 13}, 13), ({"max_length": 13}, 13),
                        ({"min_length": 13}, MAX_LENGTH + 1), ({"max_length": 13}, 14),
                        ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1),
                        ({"min_length": MAX_LENGTH}, MAX_LENGTH)]:  # fmt: skip
-        add("set", octets(n), options)
+        add("set", points(n), options)
     # The shortest media type, and the empty text.
     for options, text in [({"min_length": 3, "max_length": 3}, "a/b"), ({"max_length": 2}, "a/b"),
                           ({"min_length": 1}, ""), ({"min_length": 0}, ""), ({"max_length": 1}, "")]:  # fmt: skip
@@ -887,34 +879,16 @@ def length_limit(w: Writer) -> None:
         w.refused(cases, family, "refused", options)
     # Octets that are no UTF-8, each maximal subpart one code point of the length.
     for n in (MAX_LENGTH, MAX_LENGTH + 1):
-        for text in [octets(n - 1).encode() + b"\xbf", b"a/b;" + b"\xbf" * (n - 4), b"\xbf" * n, b"\xff" * n,
-                     octets(n - 1, "\u00e9").encode() + b"\xbf"]:  # fmt: skip
+        for text in [points(n - 1).encode() + b"\xbf", b"a/b;" + b"\xbf" * (n - 4), b"\xbf" * n, b"\xff" * n,
+                     points(n - 1, "\u00e9").encode() + b"\xbf"]:  # fmt: skip
             w.read_octets(cases, family, "octets", text)
     for n in (12, 13, 14):
-        for text in [octets(n - 1).encode() + b"\xbf", octets(n - 1, "\u00e9").encode() + b"\xbf"]:
+        for text in [points(n - 1).encode() + b"\xbf", points(n - 1, "\u00e9").encode() + b"\xbf"]:
             w.read_octets(cases, family, "octets", text, {"min_length": 13, "max_length": 13})
-    # Each octet that begins a character is counted, with those that follow it.
+    # Each character of each octet that begins one is one code point, whatever its octets.
     every = "a/b;" + "".join(lead_pairs())
-    for n in (len(every.encode()), len(every.encode()) - 1):
+    for n in (len(every), len(every) - 1):
         add("lead", every, {"max_length": n})
-    # Texts at the limits in code points, of characters of each width and lone surrogates, and of
-    # octets whose characters and maximal subparts are of more than one octet.
-    for n in (MAX_LENGTH, MAX_LENGTH + 1):
-        for character in (*WIDE, HIGH, LOW):
-            add("code-points", points(n, character))
-        for character in WIDE:
-            add("code-points", points(n, character), {"max_length": n})
-        for bad in (b"\xe2\x82", b"\xf0\x9f\x98", b"\xed\xa0\x80"):
-            w.read_octets(cases, family, "code-points", points(n - 1, "\u00e9").encode() + bad)
-    for n in (UPPER, UPPER + 1):
-        for character in WIDE:
-            add("code-points", points(n, character), {"max_length": UPPER})
-    for n in (12, 13, 14):
-        for character in (*WIDE, HIGH, LOW):
-            add("code-points", points(n, character), {"min_length": 13, "max_length": 13})
-    every_point = len(every)
-    for n in (every_point, every_point - 1):
-        add("code-points", every, {"max_length": n})
 
 
 def host_patterns(w: Writer) -> None:
