@@ -35,18 +35,18 @@ None.
   type are judged: `é/*` is refused at 2 by the Java, the TypeScript and the Python, and at 3 by the
   Go and the Rust. A character beyond U+FFFF there is one code point, two UTF-16 units and four
   bytes.
-- **A refusal by an option holds the media type in the Java and the TypeScript, and not in the
+- **A refusal by an option holds the media type in the TypeScript, and not in the Java, the
   Python, the Go or the Rust.** The rule of every ltr8 library is that a refusal holds nothing of
-  the text (the contract's Judging a case), and the Java and the TypeScript depart from it until
-  they move: they hand the media type over, as `mediaType()` and `error.mediaType`. A refusal in the
-  Python, the Go and the Rust holds nothing of the text, so that it can be logged. A caller there
-  reads the text with no option on the media type, and asks
-  `parser.violation(media_type)`, `parser.Violation(mediaType)` or `parser.violation(&media_type)`
-  which option it breaks. Each names the same option, and the suite asks for no media type of a
+  the text (the contract's Judging a case), and the TypeScript departs from it until it moves: it
+  hands the media type over, as `error.mediaType`. A refusal in the Java, the Python, the Go and
+  the Rust holds nothing of the text, so that it can be logged. A caller there reads the text with
+  no option on the media type, and asks
+  `parser.violation(mediaType)`, `parser.violation(media_type)`, `parser.Violation(mediaType)` or
+  `parser.violation(&media_type)` which option it breaks. Each names the same option, and the suite asks for no media type of a
   refusal.
-- **The message of a refusal quotes the text in the Java and the TypeScript**, or the media type
-  that an option refuses, shortened and with its controls escaped. That too departs from the rule,
-  until they move. The Python's, the Go's and the Rust's say what is wrong and where, and quote
+- **The message of a refusal quotes the text in the TypeScript**, or the media type that an option
+  refuses, shortened and with its controls escaped. That too departs from the rule, until it
+  moves. The Java's, the Python's, the Go's and the Rust's say what is wrong and where, and quote
   nothing.
 - **A refusal with no index says so as each host does.** It is -1 in the Java and the Go, absent in
   the TypeScript, and `None` in the Python and the Rust.
