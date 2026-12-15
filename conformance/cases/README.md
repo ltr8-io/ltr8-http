@@ -164,9 +164,10 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text is the number of its code points, in every port. A lone
+surrogate counts one, and so does a surrogate pair. Where the input is `octets`, the length is the
+code points UTF-8 decodes them to, each maximal subpart of an ill-formed sequence (Unicode section
+3.9) one.
 
 ## Judging a case
 
@@ -359,9 +360,9 @@ is read. Each is an integer.
 | `min_length` | a text of at least this length, 0 or more | any length |
 | `max_length` | a text of at most this length, 1 to 8,192 | 1,024 |
 
-The length is the octets of the text's UTF-8 (Indexes and lengths), of the text as it is written,
-its whitespace and its quoting with it. A media type is ASCII, so the unit changes no media type's
-answer, but only why a text beyond ASCII is refused: for its length where its octets break an
+The length is the text's code points (Indexes and lengths), of the text as it is written, its
+whitespace and its quoting with it. A media type is ASCII, so the unit changes no media type's
+answer, but only why a text beyond ASCII is refused: for its length where its code points break an
 option, and otherwise for its form. A read of a range holds the range's length.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
@@ -374,7 +375,7 @@ A port whose string is octets, as Go's is, or whose read takes either, as a read
 one read for a text and its octets. Both formats read them, and the cases that hold `octets` are of
 octets that are no UTF-8.
 
-- **The length of a text** is the number of its octets, of every kind.
+- **The length of a text** is its code points, each whole character and each maximal subpart one.
 - **The 127 characters** that `TYPE_LENGTH` and `SUBTYPE_LENGTH` judge are counted as characters
   there too, those UTF-8 decodes the octets to: each whole character one, and each maximal subpart
   of an ill-formed sequence (Unicode section 3.9) one, the one U+FFFD a decoder puts in its place.
@@ -466,8 +467,8 @@ the library's own surface, which no RFC speaks of; their answers are this README
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 310 | it has no read that takes octets |
-| `lone_surrogates` | 7 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 316 | it has no read that takes octets |
+| `lone_surrogates` | 17 | its string cannot hold a lone surrogate, or is octets |
 
 ## The families
 
@@ -475,7 +476,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 |---|---:|---|---|
 | [`beyond-ascii`](beyond-ascii.json) | 169 | Characters beyond ASCII in each part, after 126 and 127 characters of a name, and of each leading octet of UTF-8 in names of 127 characters and 128 | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
-| [`choice-length-limit`](choice-length-limit.json) | 97 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 142 | Texts at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, in octets and in code points, with characters of each leading octet of UTF-8 and lone surrogates, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 64 | Characters beyond ASCII in a quoted value, and octets that are no UTF-8, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`first-fault`](first-fault.json) | 39 | Texts breaking two rules, refused for the one judged first, a name that repeats among them, before each fault that may follow its value | this README's order |
 | [`host-patterns`](host-patterns.json) | 75 | Texts that a host's pattern or its classes of characters take and the grammar does not: digits of other scripts, letters that fold to ASCII's, a line's end where a pattern's `$` may match; lists of an option that name one thing twice | RFC 6838 section 4.2, RFC 9110 sections 5.6.2, 5.6.3; this README, The options |
@@ -489,7 +490,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 3,159 | | |
+| Total | 3,204 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section

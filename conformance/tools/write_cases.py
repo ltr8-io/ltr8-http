@@ -252,14 +252,14 @@ def scan_name(units: list[str]):
 
 
 def length_refusal(options: dict, length: int) -> str | None:
-    """The option that a text of ``length`` octets breaks."""
+    """The option that a text of ``length`` code points breaks."""
     if length < options.get("min_length", 0):
         return "min_length"
     return "max_length" if length > options.get("max_length", MAX_LENGTH) else None
 
 
 def builds(options: dict) -> bool:
-    # No text of no octets is a media type, so a greatest length of 0 admits nothing.
+    # No empty text is a media type, so a greatest length of 0 admits nothing.
     least = options.get("min_length", 0)
     if least < 0 or not max(least, 1) <= options.get("max_length", MAX_LENGTH) <= UPPER:
         return False
@@ -325,8 +325,8 @@ class Writer:
         if options:
             case["options"] = options
         case["input"] = lc.text(text)
-        # Octets of UTF-8, a lone surrogate three.
-        length = length_refusal(options or {}, len(text.encode("utf-8", "surrogatepass")))
+        # Code points, a lone surrogate one.
+        length = length_refusal(options or {}, len(text))
         if length and family != "choice-length-limit":
             raise SystemExit(f"{text!r}: of a length refused, in a family not of it")
         broken = constraint(options or {}, value) if value is not None else None
@@ -364,7 +364,8 @@ class Writer:
         if options:
             case["options"] = options
         case["octets"] = octets.hex()
-        length = length_refusal(options or {}, len(octets))
+        # Code points, each maximal subpart of an ill-formed sequence one.
+        length = length_refusal(options or {}, len(octets.decode("utf-8", "replace")))
         case["refused"] = {"constraint": length} if length else refusal(answer)
         cases.append(case)
 
@@ -826,13 +827,19 @@ def octets(n: int, character: str = "") -> str:
     return plain[: n - size * min(300, (n - 4) // size if size else 0)] + wide
 
 
+def points(n: int, character: str) -> str:
+    """A text of ``n`` code points, ended by as many of ``character`` as fit, up to 300."""
+    wide = character * min(300, n - 4)
+    return ("a/b;c=" + "d" * n)[: n - len(wide)] + wide
+
+
 def length_limit(w: Writer) -> None:
     family = "choice-length-limit"
     cases = w.family(
         family,
         "Texts at the length limit and past it, by default, set lower, set higher and to its upper"
         " bound, and below and at a least length, media types and not, in ASCII and beyond it, a"
-        " length being the octets of UTF-8; and lengths that admit nothing.",
+        " length being the code points; and lengths that admit nothing.",
     )
 
     def add(group: str, text: str, options: dict | None = None) -> None:
@@ -878,7 +885,7 @@ def length_limit(w: Writer) -> None:
                     {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
                     {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
         w.refused(cases, family, "refused", options)
-    # Octets that are no UTF-8, each of them one of the length, whether or not it begins a character.
+    # Octets that are no UTF-8, each maximal subpart one code point of the length.
     for n in (MAX_LENGTH, MAX_LENGTH + 1):
         for text in [octets(n - 1).encode() + b"\xbf", b"a/b;" + b"\xbf" * (n - 4), b"\xbf" * n, b"\xff" * n,
                      octets(n - 1, "\u00e9").encode() + b"\xbf"]:  # fmt: skip
@@ -890,6 +897,24 @@ def length_limit(w: Writer) -> None:
     every = "a/b;" + "".join(lead_pairs())
     for n in (len(every.encode()), len(every.encode()) - 1):
         add("lead", every, {"max_length": n})
+    # Texts at the limits in code points, of characters of each width and lone surrogates, and of
+    # octets whose characters and maximal subparts are of more than one octet.
+    for n in (MAX_LENGTH, MAX_LENGTH + 1):
+        for character in (*WIDE, HIGH, LOW):
+            add("code-points", points(n, character))
+        for character in WIDE:
+            add("code-points", points(n, character), {"max_length": n})
+        for bad in (b"\xe2\x82", b"\xf0\x9f\x98", b"\xed\xa0\x80"):
+            w.read_octets(cases, family, "code-points", points(n - 1, "\u00e9").encode() + bad)
+    for n in (UPPER, UPPER + 1):
+        for character in WIDE:
+            add("code-points", points(n, character), {"max_length": UPPER})
+    for n in (12, 13, 14):
+        for character in (*WIDE, HIGH, LOW):
+            add("code-points", points(n, character), {"min_length": 13, "max_length": 13})
+    every_point = len(every)
+    for n in (every_point, every_point - 1):
+        add("code-points", every, {"max_length": n})
 
 
 def host_patterns(w: Writer) -> None:
@@ -988,7 +1013,7 @@ def no_utf8(w: Writer) -> None:
         b'text/plain;a="b\xbf', b'text/plain;a="b"\xbf"', b'text/plain;a="\\\xbf', b'text/plain;a="\x01\xbf"',
         b'text/plain;a="\xbf\x01"', b'text/plain;a="b" \xbf', b"text/plain;=\xbf", b"text/plain;a\xbf",
         b"text/pl/ain\xbf", b"text/plain\xbf/", b"text/plain;a=b=\xbf", b"text\xbf/plain/")  # fmt: skip
-    # The form is judged before an option of it, and the length in octets before the form.
+    # The form is judged before an option of it, and the length before the form.
     for options in ({"types": ["image"]}, {"allow_parameters": False}, {"suffixes": ["json"]}):
         add("options", b"text/plain\xbf", b"text/plain;a=b\xbf", options=options)
     for name in [a * 126 + b"\xff", a * 127 + b"\xbf", a * 127 + b"\xff", b"\xbf", b"a\xbf", b"\xffa", b"a\xc3",
