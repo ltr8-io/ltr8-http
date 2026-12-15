@@ -359,8 +359,8 @@ on that choice, and the `choice-canonical-text` family aims at it.
 
 ### The length of a text
 
-A parser of `media-type` holds the length of the text it reads to two options, before any character
-is read. Each is an integer.
+A parser of `media-type` holds the length of the text it reads to two options, before the text is
+parsed. Each is an integer.
 
 | Option | Admits | Where a case does not set it |
 |---|---|---|
