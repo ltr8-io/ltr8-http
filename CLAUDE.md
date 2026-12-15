@@ -15,11 +15,10 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The first implementations of the Java, the TypeScript, the Go and the
-Rust are merged in their repositories, and nothing is released. The conformance suite's stated cases
-are written, in `conformance/cases/`, and each port's own test asks them. The comparison of ports is
-not written. The Python is being written. `docs/surface.md` gives each question and its name in each
-port, and what is proposed for the Python.
+The project is being set up. The first implementation of every port is merged in its repository, and
+nothing is released. The conformance suite's stated cases are written, in `conformance/cases/`, and
+each port's own test asks them. The comparison of ports is not written. `docs/surface.md` gives each
+question and its name in each port.
 
 ## The ports
 
