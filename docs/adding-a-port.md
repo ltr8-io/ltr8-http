@@ -25,8 +25,8 @@ is answered here for every port.
    may have one that answers nothing where it refuses, and one that answers a boolean.
 4. **What a text is**, and what an index counts: characters, code units or octets. A character
    beyond ASCII may stand before a `*` that is refused, so the units part, and the port's reader
-   converts its own to the cases'. An option's length is octets of UTF-8 in every port, and a name's
-   is characters, whatever an index counts.
+   converts its own to the cases'. An option's length is code points in every port, and so is a
+   name's, whatever an index counts.
 5. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice. A port
    need not have an entry point for every row, and an empty cell says that it has none. A column

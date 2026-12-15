@@ -156,12 +156,12 @@ def is_tchar(c: str) -> bool:
 
 
 def characters(part: list[str], octets: bool) -> int:
-    """The characters that a name's length is judged by. Of octets, one from 80 to BF counts none,
-    and a part that holds an octet is not the empty one."""
+    """The characters that a name's length is judged by. Of octets, those UTF-8 decodes them to,
+    each maximal subpart of an ill-formed sequence one: the one U+FFFD that ``"replace"`` writes
+    for it. A part ends at an ASCII octet, which ends every subpart, so it is counted alone."""
     if not octets:
         return len(part)
-    counted = sum(not "\x80" <= c <= "\xbf" for c in part)
-    return max(counted, 1) if part else 0
+    return len("".join(part).encode("latin-1").decode("utf-8", "replace"))
 
 
 def scan(units: list[str], octets: bool = False):
@@ -252,14 +252,14 @@ def scan_name(units: list[str]):
 
 
 def length_refusal(options: dict, length: int) -> str | None:
-    """The option that a text of ``length`` octets breaks."""
+    """The option that a text of ``length`` code points breaks."""
     if length < options.get("min_length", 0):
         return "min_length"
     return "max_length" if length > options.get("max_length", MAX_LENGTH) else None
 
 
 def builds(options: dict) -> bool:
-    # No text of no octets is a media type, so a greatest length of 0 admits nothing.
+    # No empty text is a media type, so a greatest length of 0 admits nothing.
     least = options.get("min_length", 0)
     if least < 0 or not max(least, 1) <= options.get("max_length", MAX_LENGTH) <= UPPER:
         return False
@@ -325,8 +325,8 @@ class Writer:
         if options:
             case["options"] = options
         case["input"] = lc.text(text)
-        # Octets of UTF-8, a lone surrogate three.
-        length = length_refusal(options or {}, len(text.encode("utf-8", "surrogatepass")))
+        # Code points, a lone surrogate one.
+        length = length_refusal(options or {}, len(text))
         if length and family != "choice-length-limit":
             raise SystemExit(f"{text!r}: of a length refused, in a family not of it")
         broken = constraint(options or {}, value) if value is not None else None
@@ -364,7 +364,8 @@ class Writer:
         if options:
             case["options"] = options
         case["octets"] = octets.hex()
-        length = length_refusal(options or {}, len(octets))
+        # Code points, each maximal subpart of an ill-formed sequence one.
+        length = length_refusal(options or {}, len(octets.decode("utf-8", "replace")))
         case["refused"] = {"constraint": length} if length else refusal(answer)
         cases.append(case)
 
@@ -817,13 +818,11 @@ WIDE = ("\u00e9", "\u20ac", "\U0001f600")
 HIGH, LOW = "\ud800", "\udc00"
 
 
-def octets(n: int, character: str = "") -> str:
-    """A text of ``n`` octets: a media type, or with ``character`` one ended by as many of it as
-    fit, up to 300, which no media type holds."""
-    size = len(character.encode("utf-8", "surrogatepass"))
-    wide = character * min(300, (n - 4) // size) if character else ""
-    plain = "a/b;" + "c=" + "d" * n
-    return plain[: n - size * min(300, (n - 4) // size if size else 0)] + wide
+def points(n: int, character: str = "") -> str:
+    """A text of ``n`` code points: a media type, or with ``character`` one ended by as many of it
+    as fit, up to 300, which no media type holds."""
+    wide = character * min(300, n - 4)
+    return ("a/b;c=" + "d" * n)[: n - len(wide)] + wide
 
 
 def length_limit(w: Writer) -> None:
@@ -832,7 +831,7 @@ def length_limit(w: Writer) -> None:
         family,
         "Texts at the length limit and past it, by default, set lower, set higher and to its upper"
         " bound, and below and at a least length, media types and not, in ASCII and beyond it, a"
-        " length being the octets of UTF-8; and lengths that admit nothing.",
+        " length being the code points; and lengths that admit nothing.",
     )
 
     def add(group: str, text: str, options: dict | None = None) -> None:
@@ -840,7 +839,7 @@ def length_limit(w: Writer) -> None:
 
     for n in (MAX_LENGTH, MAX_LENGTH + 1):
         for character in ("", *WIDE):
-            add("default", octets(n, character))
+            add("default", points(n, character))
         # What is counted is the text as it is written, its spaces and its escapes with it.
         for text in ["a/b;" + " " * (n - 7) + "c=d", "a/b" + ";" * (n - 3),
                      'a/b;c="' + "\\d" * ((n - 8) // 2) + "e" * (n % 2) + '"']:  # fmt: skip
@@ -850,20 +849,20 @@ def length_limit(w: Writer) -> None:
                      "a/b" + " " * (n - 3)]:  # fmt: skip
             add("malformed", text)
         for lone in (HIGH, LOW):
-            add("lone-surrogate", octets(n - 3) + lone)
+            add("lone-surrogate", points(n - 1) + lone)
     for n in (UPPER, UPPER + 1):
         for character in ("", *WIDE):
-            add("upper-bound", octets(n, character), {"max_length": UPPER})
-    for text in [octets(UPPER - 1), octets(UPPER)]:
+            add("upper-bound", points(n, character), {"max_length": UPPER})
+    for text in [points(UPPER - 1), points(UPPER)]:
         add("upper-bound", text, {"min_length": UPPER, "max_length": UPPER})
     for n in (12, 13, 14):
         for character in ("", *WIDE, LOW):
-            add("set", octets(n, character), {"min_length": 13, "max_length": 13})
+            add("set", points(n, character), {"min_length": 13, "max_length": 13})
     for options, n in [({"min_length": 13}, 12), ({"min_length": 13}, 13), ({"max_length": 13}, 13),
                        ({"min_length": 13}, MAX_LENGTH + 1), ({"max_length": 13}, 14),
                        ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1),
                        ({"min_length": MAX_LENGTH}, MAX_LENGTH)]:  # fmt: skip
-        add("set", octets(n), options)
+        add("set", points(n), options)
     # The shortest media type, and the empty text.
     for options, text in [({"min_length": 3, "max_length": 3}, "a/b"), ({"max_length": 2}, "a/b"),
                           ({"min_length": 1}, ""), ({"min_length": 0}, ""), ({"max_length": 1}, "")]:  # fmt: skip
@@ -878,17 +877,17 @@ def length_limit(w: Writer) -> None:
                     {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
                     {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
         w.refused(cases, family, "refused", options)
-    # Octets that are no UTF-8, each of them one of the length, whether or not it begins a character.
+    # Octets that are no UTF-8, each maximal subpart one code point of the length.
     for n in (MAX_LENGTH, MAX_LENGTH + 1):
-        for text in [octets(n - 1).encode() + b"\xbf", b"a/b;" + b"\xbf" * (n - 4), b"\xbf" * n, b"\xff" * n,
-                     octets(n - 1, "\u00e9").encode() + b"\xbf"]:  # fmt: skip
+        for text in [points(n - 1).encode() + b"\xbf", b"a/b;" + b"\xbf" * (n - 4), b"\xbf" * n, b"\xff" * n,
+                     points(n - 1, "\u00e9").encode() + b"\xbf"]:  # fmt: skip
             w.read_octets(cases, family, "octets", text)
     for n in (12, 13, 14):
-        for text in [octets(n - 1).encode() + b"\xbf", octets(n - 1, "\u00e9").encode() + b"\xbf"]:
+        for text in [points(n - 1).encode() + b"\xbf", points(n - 1, "\u00e9").encode() + b"\xbf"]:
             w.read_octets(cases, family, "octets", text, {"min_length": 13, "max_length": 13})
-    # Each octet that begins a character is counted, with those that follow it.
+    # Each character of each octet that begins one is one code point, whatever its octets.
     every = "a/b;" + "".join(lead_pairs())
-    for n in (len(every.encode()), len(every.encode()) - 1):
+    for n in (len(every), len(every) - 1):
         add("lead", every, {"max_length": n})
 
 
@@ -957,8 +956,8 @@ def no_utf8(w: Writer) -> None:
                 b"\xed\xa0\x80", b"\xf4\x90\x80\x80"):  # fmt: skip
         add("end", *(before + bad for before in (b"text/", b"text/plain", b"text/plain;", b"text/plain;a",
                                                  b"text/plain;a=", b"text/plain;a=b", b'text/plain;a="b"')))  # fmt: skip
-    # A name's length is its characters: each octet but those from 80 to BF is one. The length is
-    # judged before any character of the name, and a name of one octet or more is not empty.
+    # A name's length is its characters: each whole character and each maximal subpart of an
+    # ill-formed sequence one. The length is judged before any character of the name.
     a = b"a"
     names = [a * 126 + b"\xbf", a * 127 + b"\xbf", a * 128 + b"\xbf", b"\xbf" + a * 127, b"\xbf" + a * 128,
              a * 64 + b"\xbf" + a * 63, a * 64 + b"\xbf" + a * 64, a * 126 + b"\xff", a * 127 + b"\xff",
@@ -988,7 +987,7 @@ def no_utf8(w: Writer) -> None:
         b'text/plain;a="b\xbf', b'text/plain;a="b"\xbf"', b'text/plain;a="\\\xbf', b'text/plain;a="\x01\xbf"',
         b'text/plain;a="\xbf\x01"', b'text/plain;a="b" \xbf', b"text/plain;=\xbf", b"text/plain;a\xbf",
         b"text/pl/ain\xbf", b"text/plain\xbf/", b"text/plain;a=b=\xbf", b"text\xbf/plain/")  # fmt: skip
-    # The form is judged before an option of it, and the length in octets before the form.
+    # The form is judged before an option of it, and the length before the form.
     for options in ({"types": ["image"]}, {"allow_parameters": False}, {"suffixes": ["json"]}):
         add("options", b"text/plain\xbf", b"text/plain;a=b\xbf", options=options)
     for name in [a * 126 + b"\xff", a * 127 + b"\xbf", a * 127 + b"\xff", b"\xbf", b"a\xbf", b"\xffa", b"a\xc3",

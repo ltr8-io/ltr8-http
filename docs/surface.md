@@ -49,8 +49,8 @@ Before a port's first version its names are free; after it, a rename is a major 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
 | The making of a parser from options | `MediaType.parser()` … `build()` | `mediaTypeParser(options)` | `MediaTypeParser(max_length=..., types=...)`, each by keyword | `NewMediaTypeParser(MediaTypeParserOptions{Types: ...})`, and an `error` | `MediaTypeParser::builder()`, a `MediaTypeParserBuilder`, then the setters below and `.build()`, a `Result` |
-| The greatest length of a text, in octets of its UTF-8, 1,024 unless it is set and 8,192 at most | `Builder.maxLength` | `maxLength` of `MediaTypeParserOptions` | `max_length` | `MaxLength` | `max_length(n)` |
-| The least length of a text, in the same octets | `Builder.minLength` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
+| The greatest length of a text, in code points, 1,024 unless it is set and 8,192 at most | `Builder.maxLength` | `maxLength` of `MediaTypeParserOptions` | `max_length` | `MaxLength` | `max_length(n)` |
+| The least length of a text, in the same code points | `Builder.minLength` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
 | The options on the media type | `Builder.allowParameters`, `types`, `suffixes` | `allowParameters`, `types`, `suffixes` | `allow_parameters`, `types`, `suffixes` | `AllowParameters`, `Types`, `Suffixes` | `allow_parameters(b)`, `types(names)`, `suffixes(names)`, each list a `&[&str]` |
 | The options as the parser holds them | `minLength()`, `maxLength()`, `allowParameters()`, `types()`, `suffixes()` | `parser.options`, a `ResolvedMediaTypeParserOptions` | `parser.min_length` and the four others, as the parser holds them: each unset one at its value, and the names in lower case, without a repeat, in ascending order | | |
 | The parser with no option set | `MediaTypeParser.ANY` | | `MediaTypeParser()` | `MediaTypeParser{}`, the zero value, which `NewMediaTypeParser` makes of no option | `MediaTypeParser::ANY` |
@@ -118,9 +118,8 @@ So each port reads and writes a media type by itself, and none hands a text to i
 - A character is judged against ASCII's and never by `str.isalnum`, `\d` or `re.IGNORECASE`, which
   take letters and digits of other scripts. `$` matches before a line feed that ends the text, so no
   pattern ends in it.
-- The length of a text is the octets of its UTF-8, a lone surrogate three. A text of more characters
-  than the limit is past it, and one of ASCII is as many octets as characters. Another is encoded to
-  be counted.
+- The length of a text is its code points, a lone surrogate one: the `str`'s own length, read
+  without a count.
 - **The index of a refusal is an `int`, or `None` for `NO_SLASH` alone**, as proposed, since it
   names no position. -1 would be an index in Python, where `text[-1]` is the last character.
 - **A refusal by an option holds no media type**, and no refusal holds anything of the text, in a
@@ -154,7 +153,7 @@ proposed.
 - **The zero `MediaType` is no media type**, since no read gives one. Its type, subtype and text are
   empty, and it is the value beside an error. `MarshalText` refuses it, so a field of JSON that may
   hold none is `omitzero`, or a pointer.
-- **`UnmarshalText` reads to the default length, 1,024 octets**, whatever parser made the value. So
+- **`UnmarshalText` reads to the default length, 1,024 code points**, whatever parser made the value. So
   a media type longer than that, which a parser with a raised `MaxLength` reads, is written by
   `MarshalText` and refused when it is read as text. A length past the default is a developer's
   choice, and a decoder of a stranger's text makes none. A field that may hold one is a `string`,
