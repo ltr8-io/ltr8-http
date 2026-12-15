@@ -118,8 +118,8 @@ So each port reads and writes a media type by itself, and none hands a text to i
 - A character is judged against ASCII's and never by `str.isalnum`, `\d` or `re.IGNORECASE`, which
   take letters and digits of other scripts. `$` matches before a line feed that ends the text, so no
   pattern ends in it.
-- The length of a text is its code points, a lone surrogate one: the `str`'s own length, read
-  without a count.
+- The length of a text is its code points, a lone surrogate one, which ltr8-unicode-units answers
+  for a `str` as the length of its range, with no count.
 - **The index of a refusal is an `int`, or `None` for `NO_SLASH` alone**, as proposed, since it
   names no position. -1 would be an index in Python, where `text[-1]` is the last character.
 - **A refusal by an option holds no media type**, and no refusal holds anything of the text, in a
@@ -197,4 +197,4 @@ proposed.
   same order. One given the default as its `max_length` admits what one with none admits, and is not
   equal to it.
 - The names are imported from `ltr8_http`, of the crate `ltr8-http`, which needs `alloc` and not the
-  standard library, and has no dependency.
+  standard library, and has one dependency, `ltr8-unicode-units`, which needs `alloc` too.
