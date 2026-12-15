@@ -67,16 +67,15 @@ Before a port's first version its names are free; after it, a rename is a major 
 | The fourteen reasons | `NO_SLASH` … `DUPLICATE_PARAMETER` | the same fourteen, as strings | the same fourteen, as strings | `MediaTypeReasonNoSlash` ... `MediaTypeReasonDuplicateParameter`, whose text is the suite's | `NoSlash` ... `DuplicateParameter` |
 | Where, or no position | `index()`, -1 for none | `error.index`, absent for none | `error.index`, `None` for none | `Index`, -1 for none | `index`, an `Option<usize>` |
 | What is wrong, in words | `detail()`; `MediaTypeSyntaxException.detail(text, from, to, reason, index)` of a refusal's arguments | `error.detail`, and `detail` of a refusal | the error's message | the error's message | the error's message |
-| The text refused | `text()` | | | | |
 | A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` | `MediaTypeConstraintError` | `*MediaTypeConstraintError` | `MediaTypeError::Constraint` |
 | Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES` | `error.constraint`, a `MediaTypeConstraint`, the same names | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, a `MediaTypeConstraint`, whose text is the field's name: `AllowParameters` | `constraint`, a `Constraint`: `AllowParameters` |
-| The media type the options refused, or none where its length was refused | `mediaType()` → `Optional<MediaType>` | `error.mediaType`, absent for none | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(media_type)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.Violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(&media_type)` the option it breaks |
-| A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `constraint` and `length` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` | | | |
+| The media type the options refused, or none where its length was refused | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks | `error.mediaType`, absent for none | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(media_type)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.Violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(&media_type)` the option it breaks |
+| A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `length` and `constraint`, each required; `MediaTypeRefusal.of(syntax, length, constraint)` takes one function for each | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` | | | |
 
 The reason, the index and the constraint are the same in every port, and the constraint is named
 as its option is, in the port's own casing. The message is each port's own. By the rule of every
 ltr8 library it holds nothing of the text, and nor does a field or a cause (Differences, A refusal
-by an option). The Java and the TypeScript do not yet keep it.
+by an option). The TypeScript does not yet keep it.
 
 Either refusal is a `MediaTypeError`, a `ValueError`, in the Python. In the Go each is a
 type of its own, a pointer that `errors.AsType` and `errors.As` find. In the Rust the two are the
