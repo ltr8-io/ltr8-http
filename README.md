@@ -19,10 +19,8 @@ A media type longer than 1,024 octets of UTF-8 is refused before it is read, unl
 raises the limit, to 8,192 at most: [`docs/surface.md`](docs/surface.md) names the option. The
 limits are the library's and no standard's. A longer text takes a parser of one's own.
 
-The project is being set up. The Java, the TypeScript, the Go and the Rust each hold a first
-implementation, and nothing is released. The Python is being written.
-[`docs/surface.md`](docs/surface.md) gives each question and its name in each language, proposed for
-the Python.
+The project is being set up. Every port holds a first implementation, and nothing is released.
+[`docs/surface.md`](docs/surface.md) gives each question and its name in each language.
 
 ## The ports
 
@@ -30,7 +28,7 @@ the Python.
 | ---------- | ----------------------------------------------------------------------- | --------------------------------- | ------------- | ----------------------------- |
 | Java       | [ltr8-http-java](https://github.com/ltr8-io/ltr8-http-java)             | `io.ltr8:ltr8-http`               | nothing       | Java 21                       |
 | TypeScript | [ltr8-http-typescript](https://github.com/ltr8-io/ltr8-http-typescript) | `@ltr8/http`                      | nothing       | Node 24, or a current browser |
-| Python     | [ltr8-http-python](https://github.com/ltr8-io/ltr8-http-python)         | `ltr8-http`                       | to be written | Python 3.11                   |
+| Python     | [ltr8-http-python](https://github.com/ltr8-io/ltr8-http-python)         | `ltr8-http`                       | nothing       | Python 3.11                   |
 | Go         | [ltr8-http-go](https://github.com/ltr8-io/ltr8-http-go)                 | `github.com/ltr8-io/ltr8-http-go` | nothing       | Go 1.26                       |
 | Rust       | [ltr8-http-rust](https://github.com/ltr8-io/ltr8-http-rust)             | `ltr8-http`                       | nothing       | Rust 1.85                     |
 

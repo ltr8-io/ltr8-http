@@ -16,10 +16,9 @@ Capabilities).
 | --- | --- |
 | Java | `octets`: every read takes a `CharSequence`, and none takes octets |
 | TypeScript | `octets`: every read takes a `string`, and none takes octets |
+| Python | `octets`: every read takes a `str`, and none takes octets |
 | Go | `lone_surrogates`: its text is a `string` of bytes, which holds none |
 | Rust | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
-
-The Python is not written, and declares nothing yet.
 
 ## Ones that change an answer
 
@@ -28,30 +27,34 @@ None.
 ## Ones that change no answer
 
 - **What a text is differs, and with it what an index counts.** The Java reads a `CharSequence` and
-  the TypeScript a string, and an index counts UTF-16 units. The Go and the Rust have one read of a
-  text and of octets, and count bytes: they are the ports written that read octets, and so the ones
-  that ask the cases of `octets`. The number is the same in each where every character before the
-  index is ASCII. It parts for `MEDIA_RANGE` alone, since a `*` that is the subtype is looked for
-  before the characters of the type are judged: `é/*` is refused at 2 by the Java and the
-  TypeScript, and at 3 by the Go and the Rust.
-- **A refusal by an option holds the media type in the Java and the TypeScript, and not in the Go or
-  the Rust.** The text is a media type and an option refuses it, and the two hand it over, as
-  `mediaType()` and `error.mediaType`, so that a caller who takes it after all reads no text again.
-  A refusal in the Go and the Rust holds nothing of the text, so that it can be logged. A caller
-  there reads the text with no option on the media type, and asks `parser.Violation(mediaType)` or
-  `parser.violation(&media_type)` which option it breaks. Each names the same option, and the suite
-  asks for no media type of a refusal.
+  the TypeScript a string, and an index counts UTF-16 units. The Python reads a `str`, and an index
+  counts code points. The Go and the Rust have one read of a text and of octets, and count bytes:
+  they are the ports written that read octets, and so the ones that ask the cases of `octets`. The
+  number is the same in each where every character before the index is ASCII. It parts for
+  `MEDIA_RANGE` alone, since a `*` that is the subtype is looked for before the characters of the
+  type are judged: `é/*` is refused at 2 by the Java, the TypeScript and the Python, and at 3 by the
+  Go and the Rust. A character beyond U+FFFF there is one code point, two UTF-16 units and four
+  bytes.
+- **A refusal by an option holds the media type in the Java and the TypeScript, and not in the
+  Python, the Go or the Rust.** The text is a media type and an option refuses it, and the two hand
+  it over, as `mediaType()` and `error.mediaType`, so that a caller who takes it after all reads no
+  text again. A refusal in the Python, the Go and the Rust holds nothing of the text, so that it can
+  be logged. A caller there reads the text with no option on the media type, and asks
+  `parser.violation(media_type)`, `parser.Violation(mediaType)` or `parser.violation(&media_type)`
+  which option it breaks. Each names the same option, and the suite asks for no media type of a
+  refusal.
 - **The message of a refusal quotes the text in the Java and the TypeScript**, or the media type
-  that an option refuses, shortened and with its controls escaped. The Go's and the Rust's say what
-  is wrong and where, and quote nothing.
+  that an option refuses, shortened and with its controls escaped. The Python's, the Go's and the
+  Rust's say what is wrong and where, and quote nothing.
 - **A refusal with no index says so as each host does.** It is -1 in the Java and the Go, absent in
-  the TypeScript, and `None` in the Rust.
+  the TypeScript, and `None` in the Python and the Rust.
 - **A part of a larger text is read as each language reads one.** The Java takes `from` and `to`,
-  and an index counts from the start of the whole text. The Go and the Rust take a slice, whose
-  start an index counts from. The TypeScript has no read of a part.
+  and the Python `pos` and `endpos`, and an index counts from the start of the whole text. The Go
+  and the Rust take a slice, whose start an index counts from. The TypeScript has no read of a part.
 - **Some entry points are not in every port**, and no answer of the suite needs one.
-  - A read that answers nothing where it refuses: the Java and the TypeScript have one. The Go
-    answers an `error`, and the Rust a `Result`.
+  - A read that answers nothing where it refuses, and one that answers whether: the Java, the
+    TypeScript and the Python have them, the Python as `try_parse` and `is_valid`. The Go answers an
+    `error` and has `Valid`, and the Rust answers a `Result` and has `is_valid`.
   - What a parser was made of: the Go and the Rust have no name for it.
   - Every way options admit nothing, as data: the TypeScript alone has it. The message of the Java's
     exception, of the Go's `error` and of the Rust's `BuildError` says one.
@@ -61,5 +64,13 @@ None.
     `UnmarshalText`, which reads to the default length.
 - **Equality in the Go is `Equal`.** A `MediaType` holds a slice, so `==` on two does not compile,
   and the zero `MediaType`, which no read gives, is the value beside an error. The Java has
-  `equals`, the TypeScript `mediaTypesEqual`, and the Rust `Eq`, each of the media type whatever its
-  spelling.
+  `equals`, the TypeScript `mediaTypesEqual`, the Python `==` with `hash`, and the Rust `Eq`, each
+  of the media type whatever its spelling.
+- **Two parsers are equal by what each port says of them.** The Python's are equal where their
+  options are once resolved, as a parser holds them: the names in lower case, without a repeat, in
+  order, and each unset option at its value. The Rust's are equal where they were made of the same
+  options, a list being the same names in the same order and case, and one given the default
+  `max_length` is not equal to one with none. The Java's `MediaTypeParser` and the TypeScript's
+  parser have no equality but that of the object itself. The Go's `MediaTypeParser` holds maps, so
+  `==` on two does not compile, and it has no `Equal`. No answer of the suite asks whether two
+  parsers are equal.
