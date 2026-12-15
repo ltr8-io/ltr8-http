@@ -156,12 +156,12 @@ def is_tchar(c: str) -> bool:
 
 
 def characters(part: list[str], octets: bool) -> int:
-    """The characters that a name's length is judged by. Of octets, one from 80 to BF counts none,
-    and a part that holds an octet is not the empty one."""
+    """The characters that a name's length is judged by. Of octets, those UTF-8 decodes them to,
+    each maximal subpart of an ill-formed sequence one: the one U+FFFD that ``"replace"`` writes
+    for it. A part ends at an ASCII octet, which ends every subpart, so it is counted alone."""
     if not octets:
         return len(part)
-    counted = sum(not "\x80" <= c <= "\xbf" for c in part)
-    return max(counted, 1) if part else 0
+    return len("".join(part).encode("latin-1").decode("utf-8", "replace"))
 
 
 def scan(units: list[str], octets: bool = False):
@@ -957,8 +957,8 @@ def no_utf8(w: Writer) -> None:
                 b"\xed\xa0\x80", b"\xf4\x90\x80\x80"):  # fmt: skip
         add("end", *(before + bad for before in (b"text/", b"text/plain", b"text/plain;", b"text/plain;a",
                                                  b"text/plain;a=", b"text/plain;a=b", b'text/plain;a="b"')))  # fmt: skip
-    # A name's length is its characters: each octet but those from 80 to BF is one. The length is
-    # judged before any character of the name, and a name of one octet or more is not empty.
+    # A name's length is its characters: each whole character and each maximal subpart of an
+    # ill-formed sequence one. The length is judged before any character of the name.
     a = b"a"
     names = [a * 126 + b"\xbf", a * 127 + b"\xbf", a * 128 + b"\xbf", b"\xbf" + a * 127, b"\xbf" + a * 128,
              a * 64 + b"\xbf" + a * 63, a * 64 + b"\xbf" + a * 64, a * 126 + b"\xff", a * 127 + b"\xff",

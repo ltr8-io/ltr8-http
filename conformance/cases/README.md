@@ -376,16 +376,17 @@ octets that are no UTF-8.
 
 - **The length of a text** is the number of its octets, of every kind.
 - **The 127 characters** that `TYPE_LENGTH` and `SUBTYPE_LENGTH` judge are counted as characters
-  there too: an octet from 80 to BF counts nothing, and any other octet counts one, whether or not
-  the octets are UTF-8. So a name of 126 letters and an `é`, 128 octets, is refused for the `é` and
-  not for its length. 127 letters and then the octet BF are refused for `TYPE_CHARACTER` at 127, and
-  127 letters and then FF for `TYPE_LENGTH`.
+  there too, those UTF-8 decodes the octets to: each whole character one, and each maximal subpart
+  of an ill-formed sequence (Unicode section 3.9) one, the one U+FFFD a decoder puts in its place.
+  So a name of 126 letters and an `é`, 128 octets, is refused for the `é` and not for its length.
+  127 letters and then the octet BF, or FF, are refused for `TYPE_LENGTH`, and so are 64 letters, BF
+  and 63 letters. `E2 82`, a character cut short, is one character, and `C0 80` two.
 - **Every other rule takes the octets one at a time**, each in its own place. An octet beyond ASCII
   is outside every part of a media type, whether it begins a character, continues one or does
   neither, and a whole character is refused at its first octet. An index is that of the octet
   refused. A name is empty where it holds no octet, and a range where it is one octet, a `*`. So a
-  type that is BF alone, of no characters, is refused for `TYPE_CHARACTER` at 0, as one that is `*`
-  and then BF is.
+  type that is BF alone, one character, is refused for `TYPE_CHARACTER` at 0, as one that is `*` and
+  then BF is.
 - **Octets that are no UTF-8 are no `restricted-name`**, which answers `false` of them.
 
 A `max_length` of 0 is one that a caller sets and is refused, and no option left out. A language
