@@ -121,16 +121,17 @@ So each port reads and writes a media type by itself, and none hands a text to i
 - The length of a text is the octets of its UTF-8, a lone surrogate three. A text of more characters
   than the limit is past it, and one of ASCII is as many octets as characters. Another is encoded to
   be counted.
-- **The index of a refusal is an `int`, or `None` for `NO_SLASH` alone**, which names no position.
-  -1 would be an index in Python, where `text[-1]` is the last character.
+- **The index of a refusal is an `int`, or `None` for `NO_SLASH` alone**, as proposed, since it
+  names no position. -1 would be an index in Python, where `text[-1]` is the last character.
 - **A refusal by an option holds no media type**, and no refusal holds anything of the text, in a
   field or in its message. A caller who wants the media type reads the text with no option on the
   media type, and asks `parser.violation(media_type)` which option it breaks. That read is given the
   same `max_length`, where the parser raises it.
 - **A parser holds its options resolved.** Each unset option is at its value, 1,024, 0 and `True`,
   and the names of `types` and `suffixes` are in lower case, without a repeat, in ascending order.
-  So two parsers are equal, with one hash, where their options so held are: `types=["B", "a", "a"]`
-  and `types=("a", "b")` make one parser, and so do `max_length=1024` and none.
+  So two parsers are equal, with one hash, where their options so held are, and two that are equal
+  answer every text alike: `types=["B", "a", "a"]` and `types=("a", "b")` make one parser, and so do
+  `max_length=1024` and none.
 - **No class is made of `MediaType` or of `MediaTypeParser`**: either refuses a subclass with a
   `TypeError`, since a subclass could change what `violation` and `==` read. `MediaType(...)` is a
   `TypeError` too, since a media type is made by a read.
@@ -139,9 +140,10 @@ So each port reads and writes a media type by itself, and none hands a text to i
   four names. A `bool` is no length, and a length that is a `float` is no `int`: each is a
   `TypeError`.
 
-Four of these part from the proposal that the port was written from, and the port's are the names
-here: the proposal had an index of -1 for no position, a refusal that holds the media type, and a
-parser that holds its options as given, and it said nothing of a subclass.
+One of these parts from the proposal that the port was written from: the proposal had a refusal that
+holds the media type, as `error.media_type`. Two settle what the proposal left unsaid, how a parser
+holds its options and whether a class is made of the two. The index is `None` for no position, as
+proposed.
 
 **The Go.**
 
