@@ -52,7 +52,8 @@ None.
     `error` and has `Valid`, and the Rust answers a `Result` and has `is_valid`.
   - What a parser was made of: the Go and the Rust have no name for it.
   - Every way options admit nothing, as data: the TypeScript alone has it. The message of the Java's
-    exception, of the Go's `error` and of the Rust's `BuildError` says one.
+    exception, of the Python's `ValueError`, of the Go's `error` and of the Rust's `BuildError` says
+    one.
   - A media type made of its parts in a text, a read that hands those to a function, and a value
     held for each of a fixed set: the Java alone has them.
   - A media type as text to an encoder and from a decoder: the Go alone has it, as `MarshalText` and
