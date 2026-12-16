@@ -508,6 +508,22 @@ again with `obs-text` admitted, as RFC 9110 admits it: a case on which that chan
 written only to `choice-obs-text`. They are run again with each choice below made the other way,
 and a case on which that changes the verdict or the value accepted is listed with its choice.
 
+## The limits
+
+A limit is a refusal that no option moves, by the owner's rule of 2026-12-16
+(ltr8-io-standards `docs/limits.md`): its receiver must store the value another way, or use
+another reader. A case refused for a limit states its refusal as any other, and a reader maps
+this list onto its port's kind of refusal.
+
+No refusal of this library is a limit.
+
+`max_length` is a constraint, which a caller raises up to its ceiling. A text over a
+`max_length` at its ceiling can be moved no further.
+
+| `max_length` of | Default | Ceiling |
+|---|---:|---:|
+| `media-type` | 1,024 | 8,192 |
+
 ## The choices
 
 The families of the RFCs' answers hold cases whose answer rests on a choice the library makes
