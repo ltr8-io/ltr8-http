@@ -61,14 +61,14 @@ Before a port's first version its names are free; after it, a rename is a major 
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| A text that is no media type | `MediaTypeSyntaxException` | `MediaTypeSyntaxError`, a `SyntaxError` | `MediaTypeSyntaxError` | `*MediaTypeSyntaxError` | `MediaTypeError::Syntax` |
+| A text that is no media type | `MediaTypeSyntaxException` | `MediaTypeSyntaxError`, a `SyntaxError` | `MediaTypeSyntaxError` | `*MediaTypeSyntaxError` | `MediaTypeParserError::Syntax` |
 | Why | `reason()` → `MediaTypeSyntaxException.Reason` | `error.reason`, a `MediaTypeSyntaxReason` | `error.reason`, whose type is `Reason` | `Reason`, a `MediaTypeReason` | `reason`, a `Reason` |
 | The fourteen reasons | `NO_SLASH` … `DUPLICATE_PARAMETER` | the same fourteen, as strings | the same fourteen, as strings | `MediaTypeReasonNoSlash` ... `MediaTypeReasonDuplicateParameter`, whose text is the suite's | `NoSlash` ... `DuplicateParameter` |
 | Where, or no position | `index()`, -1 for none | `error.index`, absent for none | `error.index`, `None` for none | `Index`, -1 for none | `index`, an `Option<usize>` |
 | What is wrong, in words | `detail()`; `MediaTypeSyntaxException.detail(text, from, to, reason, index)` of a refusal's arguments | `error.detail`, and `detail` of a refusal | the error's message | the error's message | the error's message |
-| A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` | `MediaTypeConstraintError` | `*MediaTypeConstraintError` | `MediaTypeError::Constraint` |
-| Every refusal of a parse | `MediaTypeParserException`, sealed and abstract, an `IllegalArgumentException`: a `MediaTypeSyntaxException` or a `MediaTypeConstraintException`, and no other; a `switch` over it needs no default | | | | |
-| Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES`; `bound()`, the figure a text's length was held to, or -1 where the constraint has none | `error.constraint`, a `MediaTypeConstraint`, the same names | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, a `MediaTypeConstraint`, whose text is the field's name: `AllowParameters` | `constraint`, a `Constraint`: `AllowParameters` |
+| A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` | `MediaTypeConstraintError` | `*MediaTypeConstraintError` | `MediaTypeParserError::Constraint` |
+| Every refusal of a parse | `MediaTypeParserException`, sealed and abstract, an `IllegalArgumentException`: a `MediaTypeSyntaxException` or a `MediaTypeConstraintException`, and no other; a `switch` over it needs no default | | `MediaTypeParserError`, a `ValueError`: a `MediaTypeSyntaxError` or a `MediaTypeConstraintError`, and no other | `MediaTypeParserError`, an interface that `*MediaTypeSyntaxError` and `*MediaTypeConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `MediaTypeParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
+| Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES`; `bound()`, the figure a text's length was held to, or -1 where the constraint has none | `error.constraint`, a `MediaTypeConstraint`, the same names | `error.constraint`, the same names, as strings, whose type is `Constraint`; `error.bound`, the figure a length was held to, an `int`, or `None` where the constraint has none | `Constraint`, a `MediaTypeConstraint`, whose text is the field's name: `AllowParameters`; `Bound`, the figure a length was held to, or -1 where the constraint has none | `constraint`, a `Constraint`: `AllowParameters`; `bound`, the figure a length was held to, an `Option<usize>`, `None` where the constraint has none |
 | The media type the options refused, or none where its length was refused | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(media_type)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.Violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(&media_type)` the option it breaks |
 | A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `length` and `constraint`, each required; `MediaTypeRefusal.of(syntax, length, constraint)` takes one function for each; `length` is handed the figure as `bound` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal` | | | |
 
@@ -77,10 +77,12 @@ as its option is, in the port's own casing. The message is each port's own. By t
 ltr8 library it holds nothing of the text, and nor does a field or a cause (Differences, A refusal
 by an option).
 
-Either refusal is a `MediaTypeError`, a `ValueError`, in the Python. In the Go each is a
-type of its own, a pointer that `errors.AsType` and `errors.As` find. In the Rust the two are the
-members of one enum, `MediaTypeError`. It, `Reason` and `Constraint` are `#[non_exhaustive]`, so a
-`match` on one has an arm for the rest.
+Either refusal is a `MediaTypeParserError`, a `ValueError`, in the Python. In the Go each is a type
+of its own, a pointer that `errors.AsType` and `errors.As` find, and each is a
+`MediaTypeParserError`, an interface the two alone implement. In the Rust the two are the members of
+one enum, `MediaTypeParserError`. It, `Reason` and `Constraint` are `#[non_exhaustive]`, so a
+`match` on one has an arm for the rest. A later version may add a kind of refusal, as it may a
+reason, so a caller of the Python, the Go or the Rust keeps a default arm.
 
 ## What the host answers
 
