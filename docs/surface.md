@@ -52,7 +52,7 @@ Before a port's first version its names are free; after it, a rename is a major 
 | The least length of a text, in the same code points | `Builder.minLength` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
 | The options on the media type | `Builder.allowParameters`, `types`, `suffixes` | `allowParameters`, `types`, `suffixes` | `allow_parameters`, `types`, `suffixes` | `AllowParameters`, `Types`, `Suffixes` | `allow_parameters(b)`, `types(names)`, `suffixes(names)`, each list a `&[&str]` |
 | The options as the parser holds them | `minLength()`, `maxLength()`, `allowParameters()`, `types()`, `suffixes()` | `parser.options`, a `ResolvedMediaTypeParserOptions` | `parser.min_length` and the four others, as the parser holds them: each unset one at its value, and the names in lower case, without a repeat, in ascending order | | |
-| The parser with no option set | `MediaTypeParser.ANY`, a `MediaTypeParser<MediaType>` | | `MediaTypeParser()` | `MediaTypeParser{}`, the zero value, which `NewMediaTypeParser` makes of no option | `MediaTypeParser::ANY` |
+| The parser with no option set | `MediaTypeParser.ANY`, a `MediaTypeParser<MediaType>` | `mediaTypeParser()`, the parser behind `parseMediaType` | `MediaTypeParser()` | `MediaTypeParser{}`, the zero value, which `NewMediaTypeParser` makes of no option | `MediaTypeParser::ANY` |
 | The judgement of a value by the options | `parser.violation(mediaType)` → `Optional<Constraint>` | `parser.violation(mediaType)` → the constraint or `undefined` | `parser.violation(media_type)`, a string or `None` | `parser.Violation(mediaType)`, a `MediaTypeConstraint` and whether there is one | `parser.violation(&media_type)`, an `Option<Constraint>` |
 | Options no parser is made with | `build()` throws `IllegalArgumentException` | `mediaTypeParser` throws `RangeError` | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewMediaTypeParser` | `BuildError` from `build()` |
 | Every way options admit nothing, as data | | `mediaTypeOptionViolations(options)`, each a `MediaTypeOptionViolation`: `rule`, a `MediaTypeOptionRule`, `option`, a `MediaTypeOption`, and `message` | | | |
@@ -155,11 +155,11 @@ proposed.
 - **The zero `MediaType` is no media type**, since no read gives one. Its type, subtype and text are
   empty, and it is the value beside an error. `MarshalText` refuses it, so a field of JSON that may
   hold none is `omitzero`, or a pointer.
-- **`UnmarshalText` reads to the default length, 1,024 code points**, whatever parser made the value. So
-  a media type longer than that, which a parser with a raised `MaxLength` reads, is written by
-  `MarshalText` and refused when it is read as text. A length past the default is a developer's
-  choice, and a decoder of a stranger's text makes none. A field that may hold one is a `string`,
-  read by that parser.
+- **`UnmarshalText` reads to the default length, 1,024 code points**, whatever parser made the
+  value. So a media type longer than that, which a parser with a raised `MaxLength` reads, is
+  written by `MarshalText` and refused when it is read as text. A length past the default is a
+  developer's choice, and a decoder of a stranger's text makes none. A field that may hold one is a
+  `string`, read by that parser.
 - `MaxLength` and `MinLength` are each a `*int`, unset where `nil`, and `AllowParameters` a `*bool`,
   since it is true until it is set. Go 1.26 writes them as `new(64)` and `new(false)`. `Types` and
   `Suffixes` are unset where `nil`; one that is empty and not `nil` admits nothing, and is refused.

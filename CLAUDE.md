@@ -187,9 +187,11 @@ and GitHub's setting that restricts pull-request creation to collaborators enfor
 gh issue list --milestone 1.0.0        # what the first project version waits on
 gh pr list -R ltr8-io/ltr8-http-java   # a port's open pull requests
 git branch -r --merged origin/main     # in a repository: branches a closed issue leaves to delete
+python3 conformance/tools/write_cases.py --check  # the families are as the writer writes them
+python3 conformance/tools/check.py     # the contract, the formats, the tables and the writer
 ```
 
-The suite's commands join these when it is written.
+The suite's other commands are in `conformance/cases/README.md`, The tools.
 
 ## Working here
 

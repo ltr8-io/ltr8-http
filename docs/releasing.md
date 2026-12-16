@@ -56,7 +56,7 @@ Each port by its own Releasing section, on the owner's word for that version of 
 | TypeScript | npm           | `ltr8-http-typescript/CLAUDE.md`, Releasing |
 | Python     | PyPI          | `ltr8-http-python/CLAUDE.md`, Releasing     |
 | Go         | none: its tag | `ltr8-http-go/CLAUDE.md`, Releasing         |
-| Rust       | crates.io     | not written yet                             |
+| Rust       | crates.io     | `ltr8-http-rust/CLAUDE.md`, Releasing       |
 
 ## After
 
