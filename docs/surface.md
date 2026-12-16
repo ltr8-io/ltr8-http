@@ -171,7 +171,7 @@ proposed.
   no option on the media type, and asks `parser.Violation(mediaType)` which option it breaks. That
   read is given the same `MaxLength`, where the parser raises it.
 - A `MediaTypeReason` and a `MediaTypeConstraint` are each a `string`. A later version may add one,
-  so a `switch` over one has a `default`.
+  so a `switch` over one has a `default`. A new kind of refusal is a change a caller sees.
 - The package is `httpfield`, in the module `ltr8.io/http`. Its caller imports
   the standard library's `net/http` too, and of two packages named `http` one has to be renamed at
   each import. Each name in it says `MediaType`, since other fields are to join it.
