@@ -4,8 +4,8 @@ A port is the same questions in its language's idiom. This is the map: a questio
 column is asked of every port, under the name its row gives. A name a port adds or changes is
 added or changed here in the same change. An empty cell says the port has no such entry point.
 
-The names are those of each port's first implementation, and none is released. What goes with the
-names of the Python, the Go and the Rust is below, under Beside the names.
+The names are those of 1.0.0, which every port has released. What goes with the names of the Python,
+the Go and the Rust is below, under Beside the names.
 
 Before a port's first version its names are free; after it, a rename is a major version.
 
