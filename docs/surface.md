@@ -101,22 +101,27 @@ elsewhere, that the port has no such entry point.
 **The ruling.** The Java's pull request listed eight choices of its writer. A caller of the library,
 tson-java-http, reviewed it and agreed with or accepted each
 ([the review](https://github.com/ltr8-io/ltr8-http-java/pull/26#issuecomment-7934786522)). The
-owner said of them, on 2026-12-22: "I agree with the review's eight choices." The eight, as the pull
-request states them:
+owner said of them, on 2026-12-22: "I agree with the review's eight choices." The pull request
+says "Choices 1 to 8 are ruled as they are stated here." Each is quoted from it below, its
+statement without the alternatives it weighs and the reasons it gives:
 
-1. One place for the questions, `FieldGrammar` in the Java, and one refusal,
-   `FieldSyntaxException`; a read's three forms are the media type's, `parse…`, `tryParse…` and
-   `is…`.
-2. `obs-text` is refused: every character from U+0080 up, in a field value, in a quoted string and
-   after a `\`, as the media type refuses everything beyond US-ASCII.
-3. Every control but a tab is refused in a field value, with a reason of its own, `CONTROL`, apart
-   from `CR_LF_OR_NUL`.
-4. No question has a maximum length.
-5. The refusal stands alone, with no base.
-6. Every question of a text has a form of a range of a larger text beside its form of a whole text.
-   The writer takes a whole value alone.
-7. The character's question takes a code point.
-8. A field value's value is its text.
+1. "The names, and the class they sit on. One final class of static questions, `FieldGrammar`, and
+   one refusal, `FieldSyntaxException`; `parse…`/`tryParse…`/`is…` as the media type's three
+   forms."
+2. "`obs-text` is refused, in a quoted string, after a `\` and in a field value, as the media type
+   refuses it [...]. A `char` from U+0080 to U+00FF is refused as one above U+00FF is, and a
+   surrogate at its first unit."
+3. "The other controls of a field value are refused, by §5.5's grammar (`field-vchar = VCHAR /
+   obs-text`), with a reason of their own, `CONTROL`, apart from `CR_LF_OR_NUL` [...]."
+4. "No question has a maximum length."
+5. "The refusal is one kind with no base. It is not a `MediaTypeParserException` [...]."
+6. "Every text question takes a range `(text, from, to)` as well as a whole text, its index into the
+   caller's buffer, as `MediaTypeParser.parse` does. `tokenEnd` and `tokenStart` are public, as
+   scans, since a reader of a field (TSON's diagnostics, `Accept`) finds a token's ends inside a
+   larger text. The writer takes a whole value only."
+7. "`isTchar` takes an `int`, a code point or a widened `char`, so a caller reading code points asks
+   it too."
+8. "The field value's value is the text as a `String`, unchanged; there is no type for it."
 
 **Awaiting a ruling.** The questions of a field's whitespace, `isOwsChar`, `owsEnd` and `owsStart`
 in the Java, were added after the review, as the pull request's choice 9, and the owner has not
@@ -133,7 +138,7 @@ go.
 | `quoted-string`: a read that raises a refusal, answering the text quoted | `FieldGrammar.parseQuotedString(text)`, `parseQuotedString(text, from, to)` → `String` | to come | to come | to come | to come |
 | `quoted-string`: a read that answers nothing where it refuses | `FieldGrammar.tryParseQuotedString(text)`, `tryParseQuotedString(text, from, to)` → `Optional<String>` | to come | to come | to come | to come |
 | `quoted-string`: a read that answers whether the text is one | `FieldGrammar.isQuotedString(text)`, `isQuotedString(text, from, to)` | to come | to come | to come | to come |
-| `token-or-quoted-string`: a value written as a token, or quoted | `FieldGrammar.tokenOrQuotedString(value)` → `String`; it raises `FieldSyntaxException` with `QUOTED_CHARACTER` and the character's index in the value | to come | to come | to come | to come |
+| `token-or-quoted-string`: a value written as a token, or quoted | `FieldGrammar.tokenOrQuotedString(value)` → `String`; it raises `FieldSyntaxException` with `QUOTED_CHARACTER` and the index, in UTF-16 units, of the value's first character no quoted string can hold | to come | to come | to come | to come |
 | `field-value`: a read that raises a refusal, answering the text | `FieldGrammar.parseFieldValue(text)`, `parseFieldValue(text, from, to)` → `String` | to come | to come | to come | to come |
 | `field-value`: a read that answers nothing where it refuses | `FieldGrammar.tryParseFieldValue(text)`, `tryParseFieldValue(text, from, to)` → `Optional<String>` | to come | to come | to come | to come |
 | `field-value`: a read that answers whether the text is one | `FieldGrammar.isFieldValue(text)`, `isFieldValue(text, from, to)` | to come | to come | to come | to come |
@@ -155,13 +160,14 @@ The questions that await a ruling:
 | A text that is no quoted string or no field value, or a value no quoted string can write | `FieldSyntaxException`, final, an `IllegalArgumentException`, of no sealed base | to come | to come | to come | to come |
 | Why | `reason()` → `FieldSyntaxException.Reason` | to come | to come | to come | to come |
 | The ten reasons | `NO_OPENING_QUOTE`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `AFTER_CLOSING_QUOTE`, `LEADING_WHITESPACE`, `TRAILING_WHITESPACE`, `CR_LF_OR_NUL`, `CONTROL`, `BEYOND_ASCII` | to come | to come | to come | to come |
-| Where | `index()`, in UTF-16 units; every reason names one | to come | to come | to come | to come |
+| Where | `index()`, in UTF-16 units; every reason names one, and the writer's too, which the suite does not state | to come | to come | to come | to come |
 | What is wrong, in words | `detail()` | to come | to come | to come | to come |
 
 The reason and the index are the suite's, and the same in every port. The index counts code points
 in the suite and UTF-16 units in the Java (Differences, What a text is). The writer's refusal is
-held to the verdict alone: the suite states its reason and no index. By the rule of every ltr8
-library a refusal holds nothing of the text.
+held to the verdict alone: the suite states its reason and no index, and a port's own tests hold the
+index where its refusal has one (`conformance/cases/README.md`, `token-or-quoted-string`). By the
+rule of every ltr8 library a refusal holds nothing of the text.
 
 ## What the host answers
 

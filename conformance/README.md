@@ -24,8 +24,7 @@ test of its own, its reader, in that port's CI. This page says what the whole is
   them. A comparison of ports alone cannot find a mistake every port shares.
 - **Every answer can be stated.** The library reads what an HTTP field carries, so each case is a
   text, a question, and the answer, or the reason and the index of the refusal; or a value and the
-  text it is written as. A refusal's
-  message is each port's own and is not compared.
+  text it is written as. A refusal's message is each port's own and is not compared.
 - **A deliberate difference is a rule that names its entry** of `docs/differences.md`, allows that
   difference and nothing wider, and is added with the entry in one change.
 - **It runs in CI here**, against each port's `main`, on the oldest runtime each port admits and

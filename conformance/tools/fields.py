@@ -644,6 +644,23 @@ def sampled(w: Writer) -> None:
             w.add(f, "field-value", "field-value", text)
 
 
+def written_as_token(suite: list[lc.Family]) -> list[str]:
+    """The ids of the writer's cases outside the ``choice-`` families that rest on the library's
+    choice to write a token as itself: written the other way, always quoted, the text differs."""
+    found = []
+    for family in suite:
+        if family.name.startswith("choice-"):
+            continue
+        for case in family.cases:
+            if case["format"] != WRITER or "written" not in case:
+                continue
+            value = lc.as_text(case["value"])
+            quoted = '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+            if case["written"] != quoted:
+                found.append(case["id"])
+    return found
+
+
 # What the families hold, held to what the README says of them.
 
 # The first index each reason can have, and whether it can stand at a text's last character.

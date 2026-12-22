@@ -23,7 +23,9 @@ is answered here for every port.
    but for `NO_SLASH`, or the option broken. A language that raises has a typed exception, and one
    that does not returns the error: a `Result` in Rust, an `error` in Go. The reason, the index and
    the option are the contract between ports; the message is the port's own. Beside that read a port
-   may have one that answers nothing where it refuses, and one that answers a boolean.
+   may have one that answers nothing where it refuses, and one that answers a boolean. The field
+   grammar refuses with a typed error of its own, of no base, which carries a reason and an index
+   ([`surface.md`](surface.md), The field grammar).
 4. **What a text is**, and what an index counts: characters, code units or octets. A character
    beyond ASCII may stand before a `*` that is refused, and before the index that `token-start` and
    `ows-start` answer, so the units part, and the port's reader converts its own to the cases'. An
@@ -79,7 +81,10 @@ all that its author needs.
   - a read of a range of a larger text, where the port has one: what stands before and after the
     range changes no answer, the length is the range's, and an index counts from the start that
     `surface.md` says. A run of the field grammar stops at the range's ends, though a `tchar` or a
-    space stands beyond them.
+    space stands beyond them;
+  - the index of the writer's refusal, `token-or-quoted-string`, where it has one: the value's first
+    character that no quoted string can hold, counted as the port counts an index. A case of a value
+    states no index, so the suite cannot hold it.
 
 A port is one of the ports when its reader passes every case it is asked, and every difference is
 an entry of `differences.md`. The comparison of ports that
