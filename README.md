@@ -24,6 +24,12 @@ is a `token` or a field name, a `quoted-string` and the text it quotes, a value 
 where it is one and quoted otherwise, and whether a text is a field value. The conformance suite
 holds its cases, and [`docs/surface.md`](docs/surface.md) its names. No port has released it.
 
+The value of an `Accept` field, RFC 9110 section 12.5.1, is a set of questions of its own too:
+where each element of a list begins and ends, a media range and its weight, a field's ranges, its
+canonical text, and the weight it gives a media type. The conformance suite holds its cases, and
+[`docs/surface.md`](docs/surface.md) its names, which await the owner's ruling. No port has
+released it.
+
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
 its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each
 language.

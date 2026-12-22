@@ -32,6 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import accept  # noqa: E402
 import fields  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 
@@ -419,7 +420,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     length_limit(w)
     host_patterns(w)
     no_utf8(w)
-    return w.families + fields.families(), []
+    return w.families + fields.families() + accept.families(), []
 
 
 def rfc_examples(w: Writer) -> None:
@@ -1013,6 +1014,10 @@ def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
                     found[name].append(case["id"])
     # The field grammar's writer: a token written as itself, where it could be quoted.
     found["token-written"] = fields.written_as_token(suite)
+    # Accept's cases: those that meet the media type's choices of a parameter, and the choices of
+    # the Java pull request that await the owner's ruling.
+    for name, ids in accept.choices(suite).items():
+        found.setdefault(name, []).extend(ids)
     return found
 
 
