@@ -12,21 +12,22 @@ is answered here for every port.
 
 1. **An issue here, labelled `new port`.**
 2. **What does the platform give?** List what the language's standard library already does with a
-   media type. Where it has an immutable type that holds every media type with nothing lost, that
-   type is the port's value; where it has none, the port defines its own. List also where the
-   platform's own parsers read text that RFC 9110 and RFC 6838 refuse, refuse what they admit, or
-   write another spelling: the port answers those questions itself. What [`surface.md`](surface.md)
-   says of Python and Go was run, and is to be run again at the versions the port admits. It is the
-   port's first design decision and goes in its `CLAUDE.md`.
+   media type, and with a field's grammar: a token, a quoted string, a field value. Where it has an
+   immutable type that holds every media type with nothing lost, that type is the port's value;
+   where it has none, the port defines its own. List also where the platform's own parsers read text
+   that RFC 9110 and RFC 6838 refuse, refuse what they admit, or write another spelling: the port
+   answers those questions itself. What [`surface.md`](surface.md) says of Python and Go was run,
+   and is to be run again at the versions the port admits. It is the port's first design decision
+   and goes in its `CLAUDE.md`.
 3. **How it refuses.** A read refuses with a typed error that carries a stable reason, and an index
    but for `NO_SLASH`, or the option broken. A language that raises has a typed exception, and one
    that does not returns the error: a `Result` in Rust, an `error` in Go. The reason, the index and
    the option are the contract between ports; the message is the port's own. Beside that read a port
    may have one that answers nothing where it refuses, and one that answers a boolean.
 4. **What a text is**, and what an index counts: characters, code units or octets. A character
-   beyond ASCII may stand before a `*` that is refused, so the units part, and the port's reader
-   converts its own to the cases'. An option's length is code points in every port, and so is a
-   name's, whatever an index counts.
+   beyond ASCII may stand before a `*` that is refused, and before the index that `token-start` and
+   `ows-start` answer, so the units part, and the port's reader converts its own to the cases'. An
+   option's length is code points in every port, and so is a name's, whatever an index counts.
 5. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice. A port
    need not have an entry point for every row, and an empty cell says that it has none. A column
@@ -77,7 +78,8 @@ all that its author needs.
     names among them;
   - a read of a range of a larger text, where the port has one: what stands before and after the
     range changes no answer, the length is the range's, and an index counts from the start that
-    `surface.md` says.
+    `surface.md` says. A run of the field grammar stops at the range's ends, though a `tchar` or a
+    space stands beyond them.
 
 A port is one of the ports when its reader passes every case it is asked, and every difference is
 an entry of `differences.md`. The comparison of ports that

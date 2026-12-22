@@ -19,6 +19,11 @@ A media type longer than 1,024 code points is refused before it is read, unless 
 the limit, to 8,192 at most: [`docs/surface.md`](docs/surface.md) names the option. The
 limits are the library's and no standard's. A longer text takes a parser of one's own.
 
+The grammar of a field itself, RFC 9110 section 5, is a set of questions of its own: whether a text
+is a `token` or a field name, a `quoted-string` and the text it quotes, a value written as a token
+where it is one and quoted otherwise, and whether a text is a field value. The conformance suite
+holds its cases, and [`docs/surface.md`](docs/surface.md) its names. No port has released it.
+
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
 its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each
 language.

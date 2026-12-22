@@ -35,6 +35,12 @@ None.
   type are judged: `é/*` is refused at 2 by the Java, the TypeScript and the Python, and at 3 by the
   Go and the Rust. A character beyond U+FFFF there is one code point, two UTF-16 units and four
   bytes.
+- **An index of the field grammar counts what the port's text counts.** The suite counts code
+  points, and the Java's `FieldGrammar` UTF-16 units, as its media type does, and its reader
+  converts them. No refusal's index parts: a character beyond ASCII is refused where it is met, so
+  none stands before the character refused. The index that `token-start` and `ows-start` answer
+  may follow one: `token-start` of U+1D400 and then `ab` is 1 in the suite and 2 in the Java. The
+  other ports' field grammar is to come.
 - **A refusal by an option holds no media type, in any port.** The rule of every ltr8 library is
   that a refusal holds nothing of the text (the contract's Judging a case), so that it can be
   logged. A caller reads the text with no option on the media type, and asks

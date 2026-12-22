@@ -17,8 +17,9 @@ here.
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each from
 its own repository. The conformance suite's stated cases are written, in `conformance/cases/`, and
-each port's own test asks them. The comparison of ports is not written. `docs/surface.md` gives each
-question and its name in each port.
+each port's own test asks them. The suite holds the cases of RFC 9110 section 5's field grammar too
+(#52), which no port has released. The comparison of ports is not written. `docs/surface.md` gives
+each question and its name in each port.
 
 ## The ports
 

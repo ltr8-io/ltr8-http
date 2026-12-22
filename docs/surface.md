@@ -4,8 +4,9 @@ A port is the same questions in its language's idiom. This is the map: a questio
 column is asked of every port, under the name its row gives. A name a port adds or changes is
 added or changed here in the same change. An empty cell says the port has no such entry point.
 
-The names are those of 1.0.0, which every port has released. What goes with the names of the Python,
-the Go and the Rust is below, under Beside the names.
+The names are those of 1.0.0, which every port has released, but for the field grammar's, which no
+port has released. What goes with the names of the Python, the Go and the Rust is below, under
+Beside the names.
 
 Before a port's first version its names are free; after it, a rename is a major version.
 
@@ -83,6 +84,84 @@ of its own, a pointer that `errors.AsType` and `errors.As` find, and each is a
 one enum, `MediaTypeParserError`. It, `Reason` and `Constraint` are `#[non_exhaustive]`, so a
 `match` on one has an arm for the rest. A later version may add a kind of refusal, as it may a
 reason, so a caller of the Python, the Go or the Rust keeps a default arm.
+
+## The field grammar
+
+RFC 9110 section 5's grammar of a field, as questions a caller asks of a text apart from any media
+type (ltr8-io/ltr8-http#52): whether a code point is a `tchar`, whether a text is a `token` or a
+field name and where a run of `tchar` ends, a `quoted-string` and the text it quotes, a value
+written as a token where it is one and quoted otherwise, and whether a text is a field value. Each
+row names the suite's format first.
+
+The Java's names are those of its pull request for the issue,
+[ltr8-io/ltr8-http-java#26](https://github.com/ltr8-io/ltr8-http-java/pull/26). A cell that says
+"to come" is a question the port is to answer under a name it has not given; an empty cell says, as
+elsewhere, that the port has no such entry point.
+
+**The ruling.** The Java's pull request listed eight choices of its writer. A caller of the library,
+tson-java-http, reviewed it and agreed with or accepted each
+([the review](https://github.com/ltr8-io/ltr8-http-java/pull/26#issuecomment-7934786522)). The
+owner said of them, on 2026-12-22: "I agree with the review's eight choices." The eight, as the pull
+request states them:
+
+1. One place for the questions, `FieldGrammar` in the Java, and one refusal,
+   `FieldSyntaxException`; a read's three forms are the media type's, `parse…`, `tryParse…` and
+   `is…`.
+2. `obs-text` is refused: every character from U+0080 up, in a field value, in a quoted string and
+   after a `\`, as the media type refuses everything beyond US-ASCII.
+3. Every control but a tab is refused in a field value, with a reason of its own, `CONTROL`, apart
+   from `CR_LF_OR_NUL`.
+4. No question has a maximum length.
+5. The refusal stands alone, with no base.
+6. Every question of a text has a form of a range of a larger text beside its form of a whole text.
+   The writer takes a whole value alone.
+7. The character's question takes a code point.
+8. A field value's value is its text.
+
+**Awaiting a ruling.** The questions of a field's whitespace, `isOwsChar`, `owsEnd` and `owsStart`
+in the Java, were added after the review, as the pull request's choice 9, and the owner has not
+ruled on them. The suite asks them, as `ows-char`, `ows-end` and `ows-start`, and they may change or
+go.
+
+| Question | Java | TypeScript | Python | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| `tchar`: whether a code point is a `tchar` | `FieldGrammar.isTchar(c)`, of an `int`, a code point or a widened `char` | to come | to come | to come | to come |
+| `token`: whether a text is a `token` | `FieldGrammar.isToken(text)`, `isToken(text, from, to)` | to come | to come | to come | to come |
+| `field-name`: whether a text is a field name | `FieldGrammar.isFieldName(text)`, `isFieldName(text, from, to)` | to come | to come | to come | to come |
+| `token-end`: where the run of `tchar` from an index ends | `FieldGrammar.tokenEnd(text, from, to)` | to come | to come | to come | to come |
+| `token-start`: where the run of `tchar` that ends at an index begins | `FieldGrammar.tokenStart(text, from, end)` | to come | to come | to come | to come |
+| `quoted-string`: a read that raises a refusal, answering the text quoted | `FieldGrammar.parseQuotedString(text)`, `parseQuotedString(text, from, to)` → `String` | to come | to come | to come | to come |
+| `quoted-string`: a read that answers nothing where it refuses | `FieldGrammar.tryParseQuotedString(text)`, `tryParseQuotedString(text, from, to)` → `Optional<String>` | to come | to come | to come | to come |
+| `quoted-string`: a read that answers whether the text is one | `FieldGrammar.isQuotedString(text)`, `isQuotedString(text, from, to)` | to come | to come | to come | to come |
+| `token-or-quoted-string`: a value written as a token, or quoted | `FieldGrammar.tokenOrQuotedString(value)` → `String`; it raises `FieldSyntaxException` with `QUOTED_CHARACTER` and the character's index in the value | to come | to come | to come | to come |
+| `field-value`: a read that raises a refusal, answering the text | `FieldGrammar.parseFieldValue(text)`, `parseFieldValue(text, from, to)` → `String` | to come | to come | to come | to come |
+| `field-value`: a read that answers nothing where it refuses | `FieldGrammar.tryParseFieldValue(text)`, `tryParseFieldValue(text, from, to)` → `Optional<String>` | to come | to come | to come | to come |
+| `field-value`: a read that answers whether the text is one | `FieldGrammar.isFieldValue(text)`, `isFieldValue(text, from, to)` | to come | to come | to come | to come |
+| A read of a range of a larger text | each `(text, from, to)` above, or `(text, from, end)`; an index counts from the whole text's start | to come | to come | to come | to come |
+| A read of octets | | to come | to come | to come | to come |
+
+The questions that await a ruling:
+
+| Question | Java | TypeScript | Python | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| `ows-char`: whether a code point is a field's whitespace, a space or a tab | `FieldGrammar.isOwsChar(c)`, of an `int` | to come | to come | to come | to come |
+| `ows-end`: where the run of spaces and tabs from an index ends | `FieldGrammar.owsEnd(text, from, to)` | to come | to come | to come | to come |
+| `ows-start`: where the run of spaces and tabs that ends at an index begins | `FieldGrammar.owsStart(text, from, end)` | to come | to come | to come | to come |
+
+### A refusal of the field grammar
+
+| Question | Java | TypeScript | Python | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| A text that is no quoted string or no field value, or a value no quoted string can write | `FieldSyntaxException`, final, an `IllegalArgumentException`, of no sealed base | to come | to come | to come | to come |
+| Why | `reason()` → `FieldSyntaxException.Reason` | to come | to come | to come | to come |
+| The ten reasons | `NO_OPENING_QUOTE`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `AFTER_CLOSING_QUOTE`, `LEADING_WHITESPACE`, `TRAILING_WHITESPACE`, `CR_LF_OR_NUL`, `CONTROL`, `BEYOND_ASCII` | to come | to come | to come | to come |
+| Where | `index()`, in UTF-16 units; every reason names one | to come | to come | to come | to come |
+| What is wrong, in words | `detail()` | to come | to come | to come | to come |
+
+The reason and the index are the suite's, and the same in every port. The index counts code points
+in the suite and UTF-16 units in the Java (Differences, What a text is). The writer's refusal is
+held to the verdict alone: the suite states its reason and no index. By the rule of every ltr8
+library a refusal holds nothing of the text.
 
 ## What the host answers
 
