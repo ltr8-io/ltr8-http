@@ -32,6 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import fields  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 
 MAX_NAME = 127
@@ -418,7 +419,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     length_limit(w)
     host_patterns(w)
     no_utf8(w)
-    return w.families, []
+    return w.families + fields.families(), []
 
 
 def rfc_examples(w: Writer) -> None:
@@ -997,7 +998,8 @@ def no_utf8(w: Writer) -> None:
 
 def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
     """The ids of the cases outside the ``choice-`` families whose answer each choice the README
-    lists decides: read the other way, the verdict, or the value accepted, differs."""
+    lists decides: read the other way, the verdict, or the value accepted, differs; and of the
+    field grammar's writer, the text written."""
     found: dict[str, list[str]] = {name: [] for name in ALTERNATIVES}
     for family in suite:
         if family.name.startswith("choice-"):
@@ -1009,6 +1011,8 @@ def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
                 valued = name in ("empty-suffix", "folded")
                 if (not valued or "accepted" in case) and rests(case["input"]):
                     found[name].append(case["id"])
+    # The field grammar's writer: a token written as itself, where it could be quoted.
+    found["token-written"] = fields.written_as_token(suite)
     return found
 
 

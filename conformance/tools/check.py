@@ -1,5 +1,6 @@
 """Checks the suite without any port: every file and case against the contract in
 ``../cases/README.md`` and the formats below, the README's table of families against the files,
+what the README says of the field grammar's formats that the contract leaves to the hub,
 that the suite and the disputed cases are as ``write_cases.py`` writes them, and that the README's
 table of choices names, row by row, exactly the cases ``write_cases.choices`` finds resting on each.
 Exits 1 on any fault, naming each.
@@ -20,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import fields  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 import write_cases  # noqa: E402
 
@@ -76,13 +78,51 @@ SPEC = lc.Spec(
             options_refused=True,
         ),
         "restricted-name": lc.Format("restricted-name", octets=True, whether=True),
+        **{name: lc.Format(name, whether=True) for name in ("tchar", "ows-char")},
+        **{name: lc.Format(name, octets=True, whether=True) for name in ("token", "field-name")},
+        **{name: lc.Format(name, value=lc.an_int()) for name in fields.INDEXES},
+        **{
+            name: lc.Format(
+                name, octets=True, value=lc.text_fault, reasons=dict.fromkeys(reasons, True)
+            )
+            for name, reasons in fields.REASONS.items()
+        },
+        fields.WRITER: lc.Format(
+            fields.WRITER,
+            reads=False,
+            writes=True,
+            value=lc.text_fault,
+            reasons={"QUOTED_CHARACTER": False},
+        ),
     }
 )
 
 
+def field_faults(cases_dir: Path) -> list[str]:
+    """What the README says of the field grammar's formats that the contract leaves to the hub: the
+    input of a character's question is one code point, an index answered is one into the input,
+    and a field value read is its input."""
+    faults = []
+    for path in lc.family_files(cases_dir):
+        data = lc.read_file(path, [])
+        for case in data["cases"] if data else []:
+            fmt, subject = case.get("format"), case.get("input")
+            if subject is None or "accepted" not in case:
+                continue
+            length = len(lc.code_points(subject))
+            if fmt in ("tchar", "ows-char") and length != 1:
+                faults.append(f"{path.name}: {case['id']}: the input is no one code point")
+            if fmt in fields.INDEXES and not 0 <= case["accepted"] <= length:
+                faults.append(f"{path.name}: {case['id']}: the index is not into the input")
+            if fmt == "field-value" and case["accepted"] != subject:
+                faults.append(f"{path.name}: {case['id']}: the value is not the input")
+    return faults
+
+
 def choice_faults(readme: Path) -> list[str]:
     """The README's table of choices against the ids each choice decides, row by row in the order
-    ``write_cases.ALTERNATIVES`` lists them."""
+    ``write_cases.choices`` gives them: those of ``write_cases.ALTERNATIVES``, then the field
+    grammar's ``token-written``."""
     rows: list[list[str]] = []
     within = False
     for line in readme.read_text(encoding="utf-8").splitlines():
@@ -107,12 +147,13 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
+    faults = field_faults(cases)
     if not args.cases:
-        faults = choice_faults(cases / "README.md")
-        for fault in faults:
-            print(fault)
-        if faults:
-            sys.exit(1)
+        faults += choice_faults(cases / "README.md")
+    for fault in faults:
+        print(fault)
+    if faults:
+        sys.exit(1)
     lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
 
 
