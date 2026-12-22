@@ -1,4 +1,4 @@
-{"family": "choice-field-obs-text", "about": "Characters beyond ASCII in a field value, in a quoted string, alone and after a backslash, and in a value to be written, refused: RFC 9110 sections 5.5 and 5.6.4 admit obs-text there, and this library does not, by the owner's ruling.", "cases": [
+{"family": "choice-field-obs-text", "about": "Characters beyond ASCII, and octets that are no UTF-8, in a field value, in a quoted string, alone and after a backslash, and in a value to be written, refused: RFC 9110 sections 5.5 and 5.6.4 admit obs-text there, and this library does not, by the owner's ruling.", "cases": [
 {"id": "choice-field-obs-text.quoted-string-order.1", "format": "quoted-string", "input": "\"x\u00e9y\ud83d\ude00z\"", "refused": {"reason": "QUOTED_CHARACTER", "index": 2}},
 {"id": "choice-field-obs-text.quoted-string-order.2", "format": "quoted-string", "input": "\"x\u00e9y\\\u00e9z\"", "refused": {"reason": "QUOTED_CHARACTER", "index": 2}},
 {"id": "choice-field-obs-text.quoted-string-order.3", "format": "quoted-string", "input": "\"x\ud83d\ude00y\u00e9z\"", "refused": {"reason": "QUOTED_CHARACTER", "index": 2}},

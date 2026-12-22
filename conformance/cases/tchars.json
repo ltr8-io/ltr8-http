@@ -1,4 +1,4 @@
-{"family": "tchars", "about": "Whether a code point is RFC 9110 section 5.6.2's tchar: every one to U+00FF, those that narrowing, folding or a tag's offset would make a tchar, a space or a tab, a host's other letters, digits and spaces, the surrogates and the last code point.", "cases": [
+{"family": "tchars", "about": "Whether a code point is RFC 9110 section 5.6.2's tchar: every one to U+00FF; U+0100, U+10000 and U+E0000 above each symbol of a tchar, A, Z, a, z, 0, 9, a space and a tab, and the fullwidth form of each but the last two; a host's other letters, digits and spaces; the first and last high and low surrogates; and the last code point.", "cases": [
 {"id": "tchars.ascii.1", "format": "tchar", "input": "\u0000", "accepted": false},
 {"id": "tchars.ascii.2", "format": "tchar", "input": "\u0001", "accepted": false},
 {"id": "tchars.ascii.3", "format": "tchar", "input": "\u0002", "accepted": false},

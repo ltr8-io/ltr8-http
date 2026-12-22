@@ -1,4 +1,4 @@
-{"family": "field-octets", "about": "Octets that are no UTF-8 of a text, judged one octet at a time: in a token, a field name, a field value and a quoted string, each first, later and last, beside whitespace, quotes and controls.", "cases": [
+{"family": "field-octets", "about": "Octets that are no UTF-8 of a text, judged one octet at a time: alone, first, later and last in a token, a field name and a field value, and beside whitespace and a control in a field value; in a quoted string quoted, escaped, unclosed, after its closing quote, before its opening one and after a control.", "cases": [
 {"id": "field-octets.token.1", "format": "token", "octets": "80", "accepted": false},
 {"id": "field-octets.token.2", "format": "token", "octets": "8061", "accepted": false},
 {"id": "field-octets.token.3", "format": "token", "octets": "618062", "accepted": false},

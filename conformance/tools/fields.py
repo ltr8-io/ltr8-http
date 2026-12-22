@@ -384,9 +384,10 @@ def characters(w: Writer, family: str, fmt: str) -> None:
 def tchars(w: Writer) -> None:
     w.family(
         "tchars",
-        "Whether a code point is RFC 9110 section 5.6.2's tchar: every one to U+00FF, those that"
-        " narrowing, folding or a tag's offset would make a tchar, a space or a tab, a host's other"
-        " letters, digits and spaces, the surrogates and the last code point.",
+        "Whether a code point is RFC 9110 section 5.6.2's tchar: every one to U+00FF; U+0100,"
+        " U+10000 and U+E0000 above each symbol of a tchar, A, Z, a, z, 0, 9, a space and a tab,"
+        " and the fullwidth form of each but the last two; a host's other letters, digits and"
+        " spaces; the first and last high and low surrogates; and the last code point.",
     )
     characters(w, "tchars", "tchar")
 
@@ -411,7 +412,8 @@ def tokens(w: Writer) -> None:
         f,
         "Whether a text is RFC 9110 section 5.6.2's token, and a field name, section 5.1, which is"
         " one: every ASCII character alone, first, later and last, the empty text, long texts,"
-        " names of fields, RFC 9651's Token where it is no token, and characters beyond ASCII.",
+        " names of fields, texts on which RFC 9651's Token and this token part, and characters"
+        " beyond ASCII.",
     )
     prefix = {"token": "token", "field-name": "name"}
     for fmt in ("token", "field-name"):
@@ -591,9 +593,10 @@ def choice_obs_text(w: Writer) -> None:
     """The family that the writers above fill where RFC 9110's obs-text changes a verdict."""
     w.family(
         CHOICE,
-        "Characters beyond ASCII in a field value, in a quoted string, alone and after a"
-        " backslash, and in a value to be written, refused: RFC 9110 sections 5.5 and 5.6.4 admit"
-        " obs-text there, and this library does not, by the owner's ruling.",
+        "Characters beyond ASCII, and octets that are no UTF-8, in a field value, in a quoted"
+        " string, alone and after a backslash, and in a value to be written, refused: RFC 9110"
+        " sections 5.5 and 5.6.4 admit obs-text there, and this library does not, by the owner's"
+        " ruling.",
     )
 
 
@@ -601,9 +604,10 @@ def octets(w: Writer) -> None:
     f = "field-octets"
     w.family(
         f,
-        "Octets that are no UTF-8 of a text, judged one octet at a time: in a token, a field name,"
-        " a field value and a quoted string, each first, later and last, beside whitespace,"
-        " quotes and controls.",
+        "Octets that are no UTF-8 of a text, judged one octet at a time: alone, first, later and"
+        " last in a token, a field name and a field value, and beside whitespace and a control in"
+        " a field value; in a quoted string quoted, escaped, unclosed, after its closing quote,"
+        " before its opening one and after a control.",
     )
     for bad in OCTETS:
         for fmt in ("token", "field-name"):
