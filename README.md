@@ -27,7 +27,7 @@ holds its cases, and [`docs/surface.md`](docs/surface.md) its names. No port has
 The value of an `Accept` field, RFC 9110 section 12.5.1, is a set of questions of its own too:
 where each element of a list begins and ends, a media range and its weight, a field's ranges, its
 canonical text, and the weight it gives a media type. The conformance suite holds its cases, and
-[`docs/surface.md`](docs/surface.md) its names, most of which await the owner's ruling. No port has
+[`docs/surface.md`](docs/surface.md) its names, which await the owner's ruling. No port has
 released it.
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in

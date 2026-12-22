@@ -213,9 +213,9 @@ reviewed them; its review is no ruling.
 7. "`0.` and `1.` are weights, since `0*3DIGIT` admits no digit. `WEIGHT`'s index is the first
    character the grammar does not admit where it stands: `1e0` at the `e`, `0.1234` at the `4`."
 8. "The list: §5.6.1.2's rule exactly. Empty elements and whitespace beside a comma are admitted. A
-   field value has no whitespace at either end (§5.5), so `" text/html"` (`TYPE_CHARACTER` at 0) and
-   `"text/html "` (`TRAILING_WHITESPACE`) are refused, while `" ,text/html"`, `"text/html, "` and
-   `"text/html; "` are read. A `"` opens a quoted-string only after `=`, so a stray one ends no
+   field value has no whitespace at either end (§5.5), so `" text/html"` (`TYPE_CHARACTER` at 0)
+   and `"text/html "` (`TRAILING_WHITESPACE`) are refused, while `" ,text/html"`, `"text/html, "`
+   and `"text/html; "` are read. A `"` opens a quoted-string only after `=`, so a stray one ends no
    element early or late."
 9. "An empty value, `""` or `","`, is an `Accept` of no range: `ranges()` is empty and every media
    type's weight is 0. [...] An absent field is no value of the type: a request with no field has no
@@ -265,9 +265,12 @@ refused for `TYPE_CHARACTER` at 2 and not for `NO_SLASH` at 0.
 
 Where RFC 9110 answers, the suite reads the RFC and marks no case: Table 5 as its verified erratum
 corrects it (choice 14), `0.` and `1.` as weights by the `qvalue` grammar (choice 7's first
-sentence), a media type no range matches as of weight 0 (section 12.4.3), and a `q` read as the
-weight and no parameter of the range, though a second or a quoted one is choice 6. Choices 1, 2, 3
-and 5 are of names and types, and no case rests on them: a reason keeps its name in every port.
+sentence), and a media type no range matches as of weight 0 (section 12.4.3). A `q` is choice 6
+wherever the grammar alone would read it otherwise: one before another parameter, which by the ABNF
+is a parameter of the range and is the weight only by section 12.5.1's "Recipients SHOULD process
+any parameter named "q" as weight, regardless of parameter ordering", a second `q` and a quoted one.
+Each is marked. Choices 1, 2, 3 and 5 are of names and types, and no case rests on them: a reason
+keeps its name in every port.
 
 What the suite marks of each choice (`conformance/cases/README.md`, The choices):
 

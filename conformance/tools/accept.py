@@ -183,8 +183,9 @@ class Grammar:
         out["weight"] = 1000 if raw is None else thousandths(raw)
         return out
 
-    def accept_value(self, text: str, **modes):
-        """The ranges of the field ``text``, in order, or None."""
+    def accept_value(self, text: str, once: bool = False, **modes):
+        """The ranges of the field ``text``, in order, or None. ``once`` keeps only the first of
+        ranges alike, of one type, subtype and parameters, as the other way of keeping both does."""
         if not self.field.fullmatch(text):
             return None
         out = []
@@ -195,7 +196,7 @@ class Grammar:
                 if value is None:
                     return None
                 out.append(value)
-        return out
+        return dedupe(out) if once else out
 
 
 STRICT = Grammar()
@@ -203,6 +204,20 @@ STRICT = Grammar()
 # name RFC 6838's restricted-name.
 TOKEN_NAMES = Grammar(names=TOKEN)
 RESTRICTED_PARAMETERS = Grammar(parameter_names=NAME)
+
+
+def alike(r: dict) -> tuple:
+    return (r["type"], r["subtype"], tuple(sorted(r["parameters"].items())))
+
+
+def dedupe(ranges: list[dict]) -> list[dict]:
+    """The first of each set of ranges alike, in order."""
+    seen, out = set(), []
+    for r in ranges:
+        if alike(r) not in seen:
+            seen.add(alike(r))
+            out.append(r)
+    return out
 
 
 def derive_list(text: str) -> list[tuple[int, int]]:
@@ -238,13 +253,16 @@ def derive_weight(
     caseless: bool = False,
     grammar: Grammar = STRICT,
     **modes,
-) -> int:
+) -> int | None:
     """The weight ``accept`` gives ``media_type``, in thousandths, and each way choice 10 names:
     ``tie`` the higher or the lower weight of two as specific, ``count`` false any parameter over
     none, ``exact`` the range's parameters all the media type's, ``caseless`` values compared
     without case."""
     ranges = grammar.accept_value(accept, **modes)
     media = STRICT.range_value(media_type, media_type=True)
+    if ranges is None or media is None:
+        # No weight: the field or the media type is none, read this way.
+        return None
     held = media["parameters"]
     found = []
     for at, r in enumerate(ranges):
@@ -480,9 +498,12 @@ def scan_range(
     return ("accepted", {**out, "parameters": parameters, "weight": w})
 
 
-def scan_accept(s: str, after_equals: bool = False, last_first: bool = False, **flags):
+def scan_accept(
+    s: str, after_equals: bool = False, last_first: bool = False, once: bool = False, **flags
+):
     """The field's answer: its elements from the left, each wholly before the next, the first
-    refused deciding; ``last_first`` takes the last, as the other way of choice 12 does."""
+    refused deciding; ``last_first`` takes the last, as the other way of choice 12 does, and
+    ``once`` drops a range alike to an earlier one, as the other way of keeping both does."""
     faults, ranges = [], []
     for lo, hi in scan_list(s, 0, len(s), after_equals):
         answer = scan_range(s, lo, hi, **flags)
@@ -492,7 +513,16 @@ def scan_accept(s: str, after_equals: bool = False, last_first: bool = False, **
             faults.append(answer)
         else:
             ranges.append(answer[1])
-    return faults[-1] if faults else ("accepted", ranges)
+    if faults:
+        return faults[-1]
+    if once:
+        kept: list[dict] = []
+        for r in ranges:
+            same = ("type", "subtype", "parameters")
+            if all(any(r[k] != other[k] for k in same) for other in kept):
+                kept.append(r)
+        ranges = kept
+    return ("accepted", ranges)
 
 
 def scan_weight(accept: str, media_type: str) -> int:
@@ -627,6 +657,8 @@ class Writer:
         if STRICT.range_value(media_type, media_type=True) is None:
             raise SystemExit(f"{media_type!r}: no media type")
         derived, scanned = derive_weight(accept, media_type), scan_weight(accept, media_type)
+        if derived is None:
+            raise SystemExit(f"{accept!r} {media_type!r}: the grammar reads no weight")
         if derived != scanned:
             raise SystemExit(f"{accept!r} {media_type!r}: weighed {derived}, and {scanned}")
         value = {"accept": lc.text(accept), "media_type": lc.text(media_type)}
@@ -638,6 +670,11 @@ class Writer:
             raise SystemExit(f"{options}: options that make a parser")
         case = {"id": self.next_id(family, group), "format": fmt, "options": options}
         self.append(family, {**case, "refused": {"options": True}})
+
+
+# The rows a case of a choice- family may rest on beside its family's: the length family's ranges
+# are read alone, and some of its fields and of the canonical texts hold ranges alike.
+ALSO = {LENGTH_FAMILY: {"range-alone", "repeated-range"}, TEXT_FAMILY: {"repeated-range"}}
 
 
 def families() -> list[lc.Family]:
@@ -660,7 +697,7 @@ def families() -> list[lc.Family]:
     for family in out:
         if family.name.startswith("choice-"):
             for case in family.cases:
-                beyond = rests(case) - ({"range-alone"} if family.name == LENGTH_FAMILY else set())
+                beyond = rests(case) - ALSO.get(family.name, set())
                 if beyond:
                     raise SystemExit(f"{case['id']}: rests on {sorted(beyond)} as well")
     coverage(out)
@@ -1761,6 +1798,7 @@ def accepts_of(case: dict) -> str | None:
 
 def derive(fmt: str, text: str, grammar: Grammar = STRICT, **modes):
     if fmt == RANGE:
+        modes.pop("once", None)
         return grammar.range_value(text, **modes)
     return grammar.accept_value(text, **modes)
 
@@ -1769,6 +1807,7 @@ def scanned(fmt: str, text: str, **flags):
     if fmt == RANGE:
         flags.pop("after_equals", None)
         flags.pop("last_first", None)
+        flags.pop("once", None)
         return scan_range(text, 0, len(text), **flags)
     return scan_accept(text, **flags)
 
@@ -1823,6 +1862,8 @@ def rests(case: dict) -> set[str]:
         ]
         if any(derive_weight(accept, media, **o) != base for o in others):
             found.add("precedence")
+        if derive_weight(accept, media, once=True) != base:
+            found.add("repeated-range")
         return found
     text = subject(case)
     if fmt == TEXT:
@@ -1844,6 +1885,8 @@ def rests(case: dict) -> set[str]:
             found.add("order")
         if scanned(fmt, text, after_equals=True) != scan:
             found.add("list-shape")
+        if derive(fmt, text, once=True) != base or scanned(fmt, text, once=True) != scan:
+            found.add("repeated-range")
     if (derive(fmt, text, RESTRICTED_PARAMETERS) is None) != (base is None):
         found.add("parameter-name")
     if (derive(fmt, text, repeated=True) is None) != (base is None):
@@ -1864,6 +1907,7 @@ ROWS = (
     "order",
     "range-alone",
     "list-shape",
+    "repeated-range",
 )
 # The rows of the media type's choices that the cases of Accept meet as well.
 SHARED = ("parameter-name", "repeated-name", "folded")
@@ -2006,8 +2050,64 @@ def coverage(found: list[lc.Family]) -> None:
                 for i in range(len(t) - n + 1)
             ):
                 gaps.append(f"{fmt}: a name of {n} characters beyond the Basic Multilingual Plane")
+    gaps += length_gaps(found)
     if gaps:
         raise SystemExit("the families of Accept hold no case of " + "; ".join(gaps[:40]))
+
+
+def length_gaps(found: list[lc.Family]) -> list[str]:
+    """What the length family must hold, of each format read: each bound asked at its figure and
+    one past it, by default, at the upper bound, set lower and set as a least length; a length
+    counted in code points beyond U+FFFF; and each way options make no parser."""
+    asked: dict[str, set] = {fmt: set() for fmt in READS}
+    refused: dict[str, list[dict]] = {fmt: [] for fmt in READS}
+    for family in found:
+        if family.name != LENGTH_FAMILY:
+            continue
+        for case in family.cases:
+            fmt, options = case["format"], case.get("options", {})
+            if case.get("refused") == {"options": True}:
+                refused[fmt].append(options)
+                continue
+            cps = lc.code_points(case["input"])
+            broken = case.get("refused", {}).get("constraint")
+            wide = any(c > 0xFFFF for c in cps)
+            asked[fmt].add((tuple(sorted(options.items())), len(cps), broken, wide))
+    gaps = []
+    for fmt in READS:
+        held = asked[fmt]
+
+        def at(options, n, broken, wide=None, held=held):
+            return any(
+                o == tuple(sorted(options.items())) and k == n and b == broken
+                and (wide is None or w == wide)
+                for o, k, b, w in held
+            )  # fmt: skip
+
+        for options, n in [({}, MAX_LENGTH), ({"max_length": UPPER}, UPPER)]:
+            if not at(options, n, None) or not at(options, n + 1, "max_length"):
+                gaps.append(f"{fmt}: max_length {n} at its figure and past it, {options}")
+        lower = {(k, b) for o, k, b, _ in held if dict(o).get("max_length") == 13}
+        if (13, None) not in lower or (14, "max_length") not in lower:
+            gaps.append(f"{fmt}: a max_length set to 13, at its figure and past it")
+        for options, n in [({}, MAX_LENGTH), ({}, MAX_LENGTH + 1)]:
+            if not at(options, n, None if n == MAX_LENGTH else "max_length", wide=True):
+                gaps.append(f"{fmt}: {n} code points beyond U+FFFF by default")
+        if not at({"min_length": 13}, 12, "min_length") or not at({"min_length": 13}, 13, None):
+            gaps.append(f"{fmt}: min_length 13 at its figure and below it")
+        ways = {
+            "a negative min_length": lambda o: o.get("min_length", 0) < 0,
+            "a max_length of 0": lambda o: o.get("max_length") == 0,
+            "a negative max_length": lambda o: o.get("max_length", 1) < 0,
+            "a max_length past the upper bound": lambda o: o.get("max_length", 0) > UPPER,
+            "a min_length past max_length": lambda o: (
+                o.get("min_length", 0) > o.get("max_length", MAX_LENGTH)
+            ),
+        }
+        for way, test in ways.items():
+            if not any(test(o) for o in refused[fmt]):
+                gaps.append(f"{fmt}: options refused for {way}")
+    return gaps
 
 
 def places(fmt: str, c: str) -> list[str]:
