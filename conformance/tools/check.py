@@ -1,8 +1,9 @@
 """Checks the suite without any port: every file and case against the contract in
 ``../cases/README.md`` and the formats below, the README's table of families against the files,
-what the README says of the field grammar's formats that the contract leaves to the hub,
-that the suite and the disputed cases are as ``write_cases.py`` writes them, and that the README's
-table of choices names, row by row, exactly the cases ``write_cases.choices`` finds resting on each.
+what the README says of the field grammar's and Accept's formats that the contract leaves to the
+hub, that the suite and the disputed cases are as ``write_cases.py`` writes them, and that the
+README's table of choices names, row by row, exactly the cases ``write_cases.choices`` finds resting
+on each.
 Exits 1 on any fault, naming each.
 
 usage: check.py [--cases DIR]
@@ -21,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import accept  # noqa: E402
 import fields  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 import write_cases  # noqa: E402
@@ -44,6 +46,30 @@ MEDIA_TYPE = lc.an_object(
     },
     optional=frozenset({"suffix"}),
 )
+RANGE_VALUE = lc.an_object(
+    {
+        "type": lc.a_string(),
+        "subtype": lc.a_string(),
+        "parameters": parameters,
+        "weight": lc.an_int(0, 1000),
+    }
+)
+
+
+def ranges(value):
+    if not isinstance(value, list):
+        return "no array of ranges"
+    return next((fault for fault in map(RANGE_VALUE, value) if fault), None)
+
+
+def elements(value):
+    if not isinstance(value, list):
+        return "no array of elements"
+    one = lc.an_object({"from": lc.an_int(), "to": lc.an_int()})
+    return next((fault for fault in map(one, value) if fault), None)
+
+
+LENGTH_OPTIONS = dict.fromkeys(accept.LENGTHS, lc.an_int(-lc.LARGEST))
 OPTIONS = dict.fromkeys(write_cases.LENGTHS, lc.an_int(-lc.LARGEST)) | {
     "allow_parameters": lc.a_bool,
     "types": lc.strings(),
@@ -87,6 +113,26 @@ SPEC = lc.Spec(
             )
             for name, reasons in fields.REASONS.items()
         },
+        **{
+            name: lc.Format(
+                name,
+                options=LENGTH_OPTIONS,
+                reasons=dict.fromkeys(accept.REASONS, True),
+                constraints=frozenset(LENGTH_OPTIONS),
+                defaults=frozenset({"max_length"}),
+                value=value,
+                options_refused=True,
+            )
+            for name, value in ((accept.RANGE, RANGE_VALUE), (accept.ACCEPT, ranges))
+        },
+        accept.LIST: lc.Format(accept.LIST, value=elements),
+        accept.TEXT: lc.Format(accept.TEXT, value=lc.text_fault),
+        accept.WEIGHT: lc.Format(
+            accept.WEIGHT,
+            reads=False,
+            writes=True,
+            value=lc.an_object({"accept": lc.text_fault, "media_type": lc.text_fault}),
+        ),
         fields.WRITER: lc.Format(
             fields.WRITER,
             reads=False,
@@ -99,14 +145,21 @@ SPEC = lc.Spec(
 
 
 def field_faults(cases_dir: Path) -> list[str]:
-    """What the README says of the field grammar's formats that the contract leaves to the hub: the
-    input of a character's question is one code point, an index answered is one into the input,
-    and a field value read is its input."""
+    """What the README says of the formats that the contract leaves to the hub: the input of a
+    character's question is one code point, an index answered is one into the input, a field value
+    read is its input, a list's elements stand in order within it, each non-empty, and a weight is
+    of a media type, written as its thousandths."""
     faults = []
     for path in lc.family_files(cases_dir):
         data = lc.read_file(path, [])
         for case in data["cases"] if data else []:
             fmt, subject = case.get("format"), case.get("input")
+            if fmt == accept.WEIGHT and "written" in case:
+                media = lc.as_text(case["value"]["media_type"])
+                if write_cases.derive(media) is None:
+                    faults.append(f"{path.name}: {case['id']}: the media type is none")
+                if not re.fullmatch(r"0|[1-9][0-9]{0,2}|1000", case["written"]):
+                    faults.append(f"{path.name}: {case['id']}: no weight in thousandths")
             if subject is None or "accepted" not in case:
                 continue
             length = len(lc.code_points(subject))
@@ -116,13 +169,19 @@ def field_faults(cases_dir: Path) -> list[str]:
                 faults.append(f"{path.name}: {case['id']}: the index is not into the input")
             if fmt == "field-value" and case["accepted"] != subject:
                 faults.append(f"{path.name}: {case['id']}: the value is not the input")
+            if fmt == accept.LIST:
+                bounds = [b for e in case["accepted"] for b in (e["from"], e["to"])]
+                if bounds != sorted(bounds) or any(
+                    e["from"] >= e["to"] or e["to"] > length for e in case["accepted"]
+                ):
+                    faults.append(f"{path.name}: {case['id']}: elements not in order within it")
     return faults
 
 
 def choice_faults(readme: Path) -> list[str]:
     """The README's table of choices against the ids each choice decides, row by row in the order
-    ``write_cases.choices`` gives them: those of ``write_cases.ALTERNATIVES``, then the field
-    grammar's ``token-written``."""
+    ``write_cases.choices`` gives them: those of ``write_cases.ALTERNATIVES``, the field grammar's
+    ``token-written``, then Accept's ``accept.ROWS``."""
     rows: list[list[str]] = []
     within = False
     for line in readme.read_text(encoding="utf-8").splitlines():

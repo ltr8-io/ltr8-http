@@ -25,10 +25,12 @@ is answered here for every port.
    the option are the contract between ports; the message is the port's own. Beside that read a port
    may have one that answers nothing where it refuses, and one that answers a boolean. The field
    grammar refuses with a typed error of its own, of no base, which carries a reason and an index
-   ([`surface.md`](surface.md), The field grammar).
+   ([`surface.md`](surface.md), The field grammar). `Accept` and a media range read alone refuse
+   with a reason and an index, `NO_SLASH` among them, or the option broken
+   ([`surface.md`](surface.md), Accept).
 4. **What a text is**, and what an index counts: characters, code units or octets. A character
-   beyond ASCII may stand before a `*` that is refused, and before the index that `token-start` and
-   `ows-start` answer, so the units part, and the port's reader converts its own to the cases'. An
+   beyond ASCII may stand before a `*` that is refused, before the index that `token-start` and
+   `ows-start` answer, and before an element of a list, so the units part, and the port's reader converts its own to the cases'. An
    option's length is code points in every port, and so is a name's, whatever an index counts.
 5. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice. A port
@@ -81,7 +83,7 @@ all that its author needs.
   - a read of a range of a larger text, where the port has one: what stands before and after the
     range changes no answer, the length is the range's, and an index counts from the start that
     `surface.md` says. A run of the field grammar stops at the range's ends, though a `tchar` or a
-    space stands beyond them;
+    space stands beyond them, and so does a walk of a list, though a comma stands beyond them;
   - the index of the writer's refusal, `token-or-quoted-string`, where it has one: the value's first
     character that no quoted string can hold, counted as the port counts an index. A case of a value
     states no index, so the suite cannot hold it.

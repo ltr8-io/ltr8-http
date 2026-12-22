@@ -41,6 +41,11 @@ None.
   none stands before the character refused. The index that `token-start` and `ows-start` answer
   may follow one: `token-start` of U+1D400 and then `ab` is 1 in the suite and 2 in the Java. The
   other ports' field grammar is to come.
+- **An index of `Accept` and of the list rule counts what the port's text counts**, in the same
+  way. The Java's `Accept`, `MediaRange` and list questions count UTF-16 units, and its reader
+  converts them. No refusal's index parts, since a range holds nothing beyond ASCII before the
+  character refused. The bounds `list-elements` answers may follow one: the element after U+1F600
+  and a comma begins at 2 in the suite and at 3 in the Java. The other ports' `Accept` is to come.
 - **A refusal by an option holds no media type, in any port.** The rule of every ltr8 library is
   that a refusal holds nothing of the text (the contract's Judging a case), so that it can be
   logged. A caller reads the text with no option on the media type, and asks

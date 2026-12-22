@@ -4,9 +4,9 @@ A port is the same questions in its language's idiom. This is the map: a questio
 column is asked of every port, under the name its row gives. A name a port adds or changes is
 added or changed here in the same change. An empty cell says the port has no such entry point.
 
-The names are those of 1.0.0, which every port has released, but for the field grammar's, which no
-port has released. What goes with the names of the Python, the Go and the Rust is below, under
-Beside the names.
+The names are those of 1.0.0, which every port has released, but for the field grammar's and
+`Accept`'s, which no port has released. What goes with the names of the Python, the Go and the
+Rust is below, under Beside the names.
 
 Before a port's first version its names are free; after it, a rename is a major version.
 
@@ -168,6 +168,161 @@ in the suite and UTF-16 units in the Java (Differences, What a text is). The wri
 held to the verdict alone: the suite states its reason and no index, and a port's own tests hold the
 index where its refusal has one (`conformance/cases/README.md`, `token-or-quoted-string`). By the
 rule of every ltr8 library a refusal holds nothing of the text.
+
+## Accept
+
+RFC 9110's `Accept` field (section 12.5.1), read by the list rule of section 5.6.1, as questions
+of their own (ltr8-io/ltr8-http#53): where each element of a list begins and ends, a media range and
+its weight read alone, a field's ranges in order, its canonical text, and the weight it gives a
+media type. Each row names the suite's format first.
+
+The Java's names are those of its pull request for the issue,
+[ltr8-io/ltr8-http-java#27](https://github.com/ltr8-io/ltr8-http-java/pull/27), which is not
+merged. A cell that says "to come" is a question the port is to answer under a name it has not
+given.
+
+**The ruling.** The owner said, on 2026-12-22: "agree on making the list rule public." It settles
+that RFC 9110 section 5.6.1's list rule is a public question, the suite's `list-elements`. It
+settles nothing of its names or its shape, which are the pull request's choice 17, below. The pull
+request numbers it as its choice 15.
+
+**Awaiting a ruling.** Every other choice the pull request lists, each its writer's. Each is quoted
+from it below, by its number there, its statement without the alternatives it weighs, the reasons it
+gives and a caller's view beside it, a cut marked `[...]`. A caller of the library, tson-java-http,
+reviewed them; its review is no ruling.
+
+1. "Every public name above, and that `MediaRange` carries its weight."
+2. "The weight is an `int` of thousandths, 0 to 1,000. [...] No public read of a `qvalue` alone;
+   `QualityValue` is package-private, ready for `Accept-Language`, `Accept-Encoding` and
+   `Accept-Charset`."
+3. "The caller hands over the combined field value, the lines joined in order with `", "` (sections
+   5.2 and 5.3). One line's value is a combined value of one line."
+4. "The bound: 1,024 code points by default and 8,192 at most, as the media type has. [...] The
+   number of ranges and of empty elements is not bounded apart: the length bounds them, and the read
+   is one pass."
+5. "The refusals are a sealed base of their own, `AcceptParserException`, beside
+   `MediaTypeParserException`. [...] The reasons a media type has keep their names; `WEIGHT` is new;
+   `MEDIA_RANGE` has no place. [...] A read of `Accept` throws no `FieldSyntaxException`: a fault of
+   a quoted string in a range is `AcceptSyntaxException`'s `UNCLOSED_QUOTE`, `QUOTED_PAIR` or
+   `QUOTED_CHARACTER`."
+6. "A `q` is the weight wherever it stands among a range's parameters, as section 12.5.1 says a
+   recipient SHOULD read it, in any case (`Q=`). A parameter after it is the range's:
+   `text/html;q=0.5;level=1` is `text/html;level=1` at 0.5. A second `q` is refused,
+   `DUPLICATE_PARAMETER` at its name, as a repeated parameter is. A quoted `q` is refused, `WEIGHT`
+   at the quote, since the `weight` rule has no quoted form."
+7. "`0.` and `1.` are weights, since `0*3DIGIT` admits no digit. `WEIGHT`'s index is the first
+   character the grammar does not admit where it stands: `1e0` at the `e`, `0.1234` at the `4`."
+8. "The list: §5.6.1.2's rule exactly. Empty elements and whitespace beside a comma are admitted. A
+   field value has no whitespace at either end (§5.5), so `" text/html"` (`TYPE_CHARACTER` at 0) and
+   `"text/html "` (`TRAILING_WHITESPACE`) are refused, while `" ,text/html"`, `"text/html, "` and
+   `"text/html; "` are read. A `"` opens a quoted-string only after `=`, so a stray one ends no
+   element early or late."
+9. "An empty value, `""` or `","`, is an `Accept` of no range: `ranges()` is empty and every media
+   type's weight is 0. [...] An absent field is no value of the type: a request with no field has no
+   preference (§12.4.1), and `*/*` gives every media type weight 1."
+10. "Matching and precedence: names compare without case and values as `MediaType` compares them
+    (`charset` folded, a quoted value equal to its token, all others exact). A range matches a media
+    type that has each of its parameters; the media type may have others. Precedence is the kind
+    first (`type/subtype` over `type/*` over `*/*`), then the count of parameters; of two as
+    specific, the first in the field. A media type no range matches has the weight 0."
+11. "A range's type and subtype are RFC 6838 `restricted-name`s, as the media type's are, not RFC
+    9110's `token`. [...] `*/html` is refused (`TYPE_CHARACTER` at 0)."
+12. "The order of judging: elements from the left, each wholly before the next. Within one, the
+    media type's order (the `/`, the type, the subtype, the parameters from the left), and the
+    weight's value last, after every parameter. `NO_SLASH` carries the range's first index, where
+    the media type's carries none."
+13. "The canonical text: each range as a media type's is written, then `;q=` and the weight in the
+    fewest digits where it is not 1, joined by `", "`, as section 5.3 advises."
+14. "Table 5 is tested as erratum 7138 (verified) corrects it: `text/html;level=3` has 0.3, not the
+    0.7 printed."
+16. "A media range read alone: `MediaRange.parse`, `tryParse` and `isValid`, and `AcceptParser`'s
+    `parseRange` (whole and over a range), `tryParseRange` and `isValidRange`. It reads exactly what
+    one element of a list reads, the range and its weight, by the same code (`MediaRange.read`)
+    [...]. Its refusals are `Accept`'s, `AcceptSyntaxException` with the same reasons and
+    `AcceptConstraintException` for a length. It is held to the parser's `minLength` and
+    `maxLength`, 1,024 code points by `MediaRange.parse`. The empty text is no range (`NO_SLASH` at
+    0), and whitespace at either end is refused, as at the ends of a field value."
+17. "The list rule's names and shape: two static questions of `FieldGrammar`, beside `tokenEnd` and
+    `owsEnd`, in their manner, each answering an index and allocating nothing.
+    `listElementStart(text, from, to)` is where the next element begins at or after `from`, past
+    commas, whitespace and empty elements, or `to` where none is left; `listElementEnd(text, from,
+    to)` is where the element that begins at `from` ends, before the whitespace before the first
+    comma outside a quoted string, or `to`. [...] It splits and does not judge, so it has no refusal
+    [...]. What it answers for a malformed list:" "a quoted string never closed runs to the end,
+    commas and all (`a, "b, c` is `a` and `"b, c`);" "a `\` at the end takes nothing, and the string
+    is not closed, so it runs to the end;" "a quoted string the grammar refuses, a control in it for
+    one, is still stepped over to its closing `"`, so the next element is found;" "a control, a CR
+    or LF and a character beyond US-ASCII (`obs-text` among them) are their element's;" "whitespace
+    at either end of the field is not the list's, as a field value has none (section 5.5): leading
+    whitespace not followed by a comma begins the first element, and trailing whitespace ends the
+    last, for the element's reader to refuse. Whitespace beside a comma is the list's." "A `"` opens
+    a quoted string wherever it stands, as section 5.5 delimits a comma by one (its `Example-URIs`
+    and `Example-Dates`) [...]."
+
+Choice 8's last sentence is the rule choice 17 replaced, and the pull request has not struck it.
+The suite reads choice 17: a `"` opens a quoted string wherever it stands, so that `te"xt, a/b` is
+refused for `TYPE_CHARACTER` at 2 and not for `NO_SLASH` at 0.
+
+Where RFC 9110 answers, the suite reads the RFC and marks no case: Table 5 as its verified erratum
+corrects it (choice 14), `0.` and `1.` as weights by the `qvalue` grammar (choice 7's first
+sentence), a media type no range matches as of weight 0 (section 12.4.3), and a `q` read as the
+weight and no parameter of the range, though a second or a quoted one is choice 6. Choices 1, 2, 3
+and 5 are of names and types, and no case rests on them: a reason keeps its name in every port.
+
+What the suite marks of each choice (`conformance/cases/README.md`, The choices):
+
+| Choice | Where the suite holds it | Cases |
+| --- | --- | ---: |
+| 4, the bound | the family `choice-accept-length` | 120 |
+| 6, a `q` the weight wherever it stands | a row of the choices | 38 |
+| 7, `WEIGHT`'s index | a row of the choices: every case refused for `WEIGHT` | 1,965 |
+| 8, whitespace at either end of a field | a row of the choices | 276 |
+| 9, an empty field | a row of the choices | 12 |
+| 10, matching and precedence | a row of the choices | 120 |
+| 11, a range's names | a row of the choices | 379 |
+| 12, the order of judging | a row of the choices: `NO_SLASH`'s index, the elements from the left, and the weight after every parameter | 844 |
+| 13, the canonical text | the family `choice-accept-text` | 41 |
+| 16, a media range read alone | a row of the choices: every case of `media-range` outside the `choice-` families | 793 |
+| 17, the list rule's shape | a row of the choices: what a malformed list answers, and the `Accept` cases a quote opened only after `=` would answer otherwise | 506 |
+
+A case may rest on more than one. The media type's rows of a parameter's name, a name repeated and
+folding hold 23, 14 and 346 cases of `Accept` and `media-range` as well, which follow the media
+type's rules.
+
+| Question | Java | TypeScript | Python | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| `list-elements`: where the next element of a list begins | `FieldGrammar.listElementStart(text, from, to)` | to come | to come | to come | to come |
+| `list-elements`: where the element that begins at an index ends | `FieldGrammar.listElementEnd(text, from, to)` | to come | to come | to come | to come |
+| `media-range`: a read that raises a refusal | `MediaRange.parse(text)`; `AcceptParser.parseRange(text)`, `parseRange(text, from, to)` → `MediaRange` | to come | to come | to come | to come |
+| `media-range`: a read that answers nothing where it refuses | `MediaRange.tryParse(text)`; `AcceptParser.tryParseRange(text)`, `tryParseRange(text, from, to)` → `Optional<MediaRange>` | to come | to come | to come | to come |
+| `media-range`: a read that answers whether | `MediaRange.isValid(text)`; `AcceptParser.isValidRange(text)` | to come | to come | to come | to come |
+| A range's type, subtype and parameters | `type()`, `subtype()`, `parameters()` → `Map<String, String>`, the weight not among them | to come | to come | to come | to come |
+| A range's weight, in thousandths | `weight()` → `int`, 0 to 1,000 | to come | to come | to come | to come |
+| `accept`: a read that raises a refusal | `Accept.parse(text)`; `AcceptParser.parse(text)`, `parse(text, from, to)` → `Accept` | to come | to come | to come | to come |
+| `accept`: a read that answers nothing where it refuses | `Accept.tryParse(text)`; `AcceptParser.tryParse(text)` → `Optional<Accept>` | to come | to come | to come | to come |
+| `accept`: a read that answers whether | `Accept.isValid(text)`; `AcceptParser.isValid(text)` | to come | to come | to come | to come |
+| A field's ranges, in order | `ranges()` → `List<MediaRange>` | to come | to come | to come | to come |
+| `accept-text`: the canonical text | `Accept.toString()` | to come | to come | to come | to come |
+| `accept-weight`: the weight a field gives a media type | `Accept.weight(mediaType)` → `int`, of a `MediaType` | to come | to come | to come | to come |
+| Whether a range matches a media type | `MediaRange.matches(mediaType)` | to come | to come | to come | to come |
+| `min_length`, `max_length` | `Accept.parser().minLength(n).maxLength(n).build()` → `AcceptParser`; `AcceptParser.ANY` is the parser of no option | to come | to come | to come | to come |
+| A read of a range of a larger text | each `(text, from, to)` above; an index counts from the whole text's start | to come | to come | to come | to come |
+
+The suite asks no question of `MediaRange.matches`, `equals` or `hashCode`: `accept-weight` holds
+matching through the weight.
+
+### A refusal of Accept
+
+| Question | Java | TypeScript | Python | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| A text that is no range or no field, or whose length the options refuse | `AcceptParserException`, sealed, an `IllegalArgumentException`, of two kinds | to come | to come | to come | to come |
+| A text that is no range or no field | `AcceptSyntaxException`: `reason()` → `AcceptSyntaxException.Reason`, `index()` in UTF-16 units, `detail()` | to come | to come | to come | to come |
+| The fourteen reasons | `NO_SLASH`, `TYPE_LENGTH`, `TYPE_CHARACTER`, `SUBTYPE_LENGTH`, `SUBTYPE_CHARACTER`, `TRAILING_WHITESPACE`, `SEPARATOR`, `PARAMETER_NAME`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `NO_VALUE`, `DUPLICATE_PARAMETER`, `WEIGHT` | to come | to come | to come | to come |
+| A text whose length the options refuse | `AcceptConstraintException`: `constraint()` → `MIN_LENGTH` or `MAX_LENGTH`, `bound()` | to come | to come | to come | to come |
+| Options that make no parser | `IllegalArgumentException` from `build()` | to come | to come | to come | to come |
+
+The reason and the index are the suite's, and the same in every port; every reason names an index,
+`NO_SLASH` among them. By the rule of every ltr8 library a refusal holds nothing of the text.
 
 ## What the host answers
 
