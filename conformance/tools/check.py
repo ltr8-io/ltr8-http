@@ -121,7 +121,8 @@ def field_faults(cases_dir: Path) -> list[str]:
 
 def choice_faults(readme: Path) -> list[str]:
     """The README's table of choices against the ids each choice decides, row by row in the order
-    ``write_cases.ALTERNATIVES`` lists them."""
+    ``write_cases.choices`` gives them: those of ``write_cases.ALTERNATIVES``, then the field
+    grammar's ``token-written``."""
     rows: list[list[str]] = []
     within = False
     for line in readme.read_text(encoding="utf-8").splitlines():

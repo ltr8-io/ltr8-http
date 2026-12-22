@@ -483,14 +483,13 @@ a digit of ASCII, or one of ``! # $ % & ' * + - . ^ _ ` | ~``. `ows-char` answer
 field's whitespace, a space or a tab, the characters of section 5.6.3's `OWS`, `RWS` and `BWS`, and
 nothing else. A port whose question takes a code point is given the input's one; a lone surrogate
 is a code point, and its cases mark `lone_surrogates`. The code points asked are every one to
-U+00FF; those whose low 8 or 16 bits, whose fullwidth fold or whose offset as a tag is one of the
-symbols of a `tchar`, `A`, `Z`, `a`, `z`, `0`, `9`, a space or a tab; the other letters, digits and
-spaces a host's classes take; the ends of the surrogates; and U+10FFFF.
+U+00FF, and beyond it a sample: U+0100, U+10000 and U+E0000 above each symbol of a `tchar`, `A`,
+`Z`, `a`, `z`, `0`, `9`, a space and a tab, so that their low 8 or 16 bits or their offset as a tag
+is that character; the fullwidth form of each but the space and the tab; some other letters,
+digits and spaces a host's classes take; the first and last high and low surrogates; and U+10FFFF.
 
 A port whose text is UTF-16, as Java's and JavaScript's are, gives its question the code point the
-input holds, two units beyond U+FFFF. A port whose character question takes a UTF-16 unit alone,
-and no code point, asks it of each unit of such a character, and each answer is `false`: no
-surrogate is a `tchar` or whitespace. Every other format reads a character beyond U+FFFF as one
+input holds, two units beyond U+FFFF. Every other format reads a character beyond U+FFFF as one
 code point, which a port of UTF-16 holds as two units and counts as one in every index.
 
 ### `token` and `field-name`
