@@ -323,6 +323,15 @@ suite held no fault.
 |---|---|---|---|
 | `media-type` | a media type with its parameters, RFC 9110 section 8.3.1, its names RFC 6838 section 4.2's | an object, below | the canonical text, in every accepted case |
 | `restricted-name` | RFC 6838 section 4.2's `restricted-name` alone: a type, a subtype or a structured syntax suffix | whether the text is one: `true` or `false` | nothing |
+| `tchar` | one code point, RFC 9110 section 5.6.2's `tchar` | whether it is one | nothing |
+| `ows-char` | one code point, a field's whitespace, RFC 9110 section 5.6.3 | whether it is one | nothing |
+| `token` | RFC 9110 section 5.6.2's `token` | whether the text is one | nothing |
+| `field-name` | RFC 9110 section 5.1's `field-name`, a `token` | whether the text is one | nothing |
+| `token-end`, `token-start` | where the run of `tchar` that begins the text ends, and where the run that ends it begins | an index, an integer | nothing |
+| `ows-end`, `ows-start` | the same of a run of spaces and tabs | an index, an integer | nothing |
+| `quoted-string` | RFC 9110 section 5.6.4's `quoted-string`, the whole text | the text it quotes | nothing |
+| `token-or-quoted-string` | nothing: a case holds a `value`, a text | | the value as a `token` where it is one, and otherwise as a `quoted-string` |
+| `field-value` | RFC 9110 section 5.5's `field-value` | the text itself | nothing |
 
 ### `media-type`
 
@@ -396,7 +405,8 @@ hand back.
 ### A text given as octets
 
 A port whose string is octets, as Go's is, or whose read takes either, as a read in Rust may, has
-one read for a text and its octets. Both formats read them, and the cases that hold `octets` are of
+one read for a text and its octets. `media-type` and `restricted-name` read them, and so do four
+formats of the field grammar (The field grammar's octets). The cases that hold `octets` are of
 octets that are no UTF-8.
 
 - **The length of a text** is its code points, each whole character and each maximal subpart one.
@@ -434,7 +444,107 @@ no case states a reason or an index. Why a name is not one is the media type's q
 that is not one is refused as a media type's type would be, for `TYPE_LENGTH` or
 `TYPE_CHARACTER`.
 
+### The field grammar
+
+The formats from `tchar` to `field-value` are RFC 9110 section 5's grammar of a field, as questions
+a caller asks of a text apart from any media type (ltr8-io/ltr8-http#52). The owner's ruling on what
+they read is recorded in [`docs/surface.md`](../../docs/surface.md), The field grammar. A read of a
+range of a larger text is the reader's, as for every format (Judging a case). No format of the
+field grammar takes options, and none has a maximum length, by the ruling: each reads its text
+once from the left, and the reader of a field bounds the field.
+
+`ows-char`, `ows-end` and `ows-start` await the owner's ruling. Their answers are RFC 9110's, and
+the questions may change or go.
+
+### `tchar` and `ows-char`
+
+The input is one code point. `tchar` answers whether it is a `tchar` (section 5.6.2): a letter or
+a digit of ASCII, or one of ``! # $ % & ' * + - . ^ _ ` | ~``. `ows-char` answers whether it is a
+field's whitespace, a space or a tab, the characters of section 5.6.3's `OWS`, `RWS` and `BWS`, and
+nothing else. A port whose question takes a code point is given the input's one; a lone surrogate
+is a code point, and its cases mark `lone_surrogates`. The code points asked are every one to
+U+00FF; those whose low 8 or 16 bits, whose fullwidth fold or whose offset as a tag is a `tchar`, a
+space or a tab; the other letters, digits and spaces a host's classes take; the ends of the
+surrogates; and U+10FFFF.
+
+### `token` and `field-name`
+
+`token` answers whether the text is one or more `tchar` (section 5.6.2), and `field-name` whether it
+is a field name, which section 5.1 makes a `token`. The two formats are asked the same texts. A
+field name compares without ASCII case, which neither judges. Neither is RFC 9651's Token, which
+must begin with a letter or `*` and may hold `:` and `/`: the cases hold texts on which the two
+part.
+
+### `token-end`, `token-start`, `ows-end` and `ows-start`
+
+Each answers an index into the text. `token-end` is where the run of `tchar` that begins the text
+ends, and `token-start` where the run of `tchar` that ends the text begins; `ows-end` and
+`ows-start` are the same of a run of spaces and tabs. A run may be empty, and none of them refuses:
+`token-end` of a text that does not begin with a `tchar` is 0, and `token-start` of one that does
+not end with one is its length. `accepted` is the index, counted in code points as every index is
+(Indexes and lengths). A port whose index counts another unit converts it, and a read of a range
+answers an index from the larger text's start, as a refusal's index is. The cases hold runs after
+characters beyond U+FFFF, where code points, UTF-16 units and octets part.
+
+### `quoted-string`
+
+The text is the whole of one `quoted-string` (section 5.6.4): `"`, any number of `qdtext` and
+`quoted-pair`, and `"`, with nothing after it. A `qdtext` is a tab, a space or a visible ASCII
+character but `"` and `\`. A `quoted-pair` is `\` and a tab, a space or a visible ASCII character.
+`obs-text` is refused, by the ruling (The field grammar beyond ASCII). `accepted` is the text
+quoted: the characters between the quotes, each `quoted-pair` read as the character after its `\`,
+since a recipient "MUST handle a quoted-pair as if it were replaced by the octet following the
+backslash". A `quoted-string` is not RFC 9651's String, which admits no tab and whose `\` escapes
+`"` and `\` alone.
+
+### `token-or-quoted-string`
+
+The writer of a value as section 5.6.6 writes a parameter's value. A case holds a `value`, a text,
+and `written` is the value itself where it is a `token`. Otherwise it is `"`, the value with a `\`
+before each `"` and `\` and before nothing else, and `"`, since section 5.6.4 says a sender
+generates a `quoted-pair` for those two alone. The empty value is written `""`. Section 5.6.6 makes
+a token and its quoted form equal; that a token is written as itself is the library's choice, the
+one the issue states, and the media type writes each parameter's value by it. A value holding a
+character no quoted string can hold, quoted or escaped, is refused for `QUOTED_CHARACTER`: a
+control other than a tab, DEL, or a character beyond ASCII. It is a writer's reason, held to the
+verdict alone (Judging a case). Each value written quoted is read back by `quoted-string` to
+itself.
+
+### `field-value`
+
+`field-value` answers whether the text is a field value (section 5.5), and `accepted` is the text
+itself, unchanged, by the ruling. A field value is `*field-content`: the empty text, or visible
+ASCII characters, spaces and tabs that begin and end with a visible character. Whitespace at either
+end is refused: "A field value does not include leading or trailing whitespace." Every control but
+a tab is refused. Section 5.5 calls a field value holding a CR, an LF or a NUL "invalid and
+dangerous", and one holding another control "also invalid", though a recipient "MAY retain such
+characters for the sake of robustness"; the library does not, by the ruling. `obs-text` is refused,
+by the ruling.
+
+### The field grammar beyond ASCII
+
+RFC 9110 admits `obs-text`, the octets 0x80 to 0xFF, in a field value, in a quoted string and after
+a `\`. The library refuses every character beyond ASCII in each, by the owner's ruling, as it
+refuses them in a media type: a port reads text, and cannot tell a field read one character an
+octet from one decoded as UTF-8. Every case whose verdict the ruling decides is in
+`choice-field-obs-text`. A case that RFC 9110 refuses as well, such as a character beyond ASCII
+before a control, stays in its own family, refused for the fault the library meets first. A lone
+surrogate is no `obs-text`, since it has no octets, and is refused by both.
+
+### The field grammar's octets
+
+`token`, `field-name`, `quoted-string` and `field-value` read octets (A text given as octets). The
+octets are judged one at a time, each in its own place, as a media type's are: an octet from 0x80 is
+no `tchar`, no `qdtext`, nothing a `quoted-pair` escapes and no `field-vchar`, whether it begins a
+character, continues one or does neither, and an index is that of the octet. So `61 c3 a9 80` is no
+field value, refused for `BEYOND_ASCII` at 1.
+
 ## The reasons
+
+`media-type`, `quoted-string`, `field-value` and the writer `token-or-quoted-string` each have
+reasons of their own. No other format gives one.
+
+### Of `media-type`
 
 A text whose length the options refuse is refused for that, before any reason below. The order a
 media type is judged in decides the reason where a text breaks two rules: the `/`; then a media
@@ -465,6 +575,44 @@ where the reason says.
 
 `restricted-name` gives no reason: it answers whether.
 
+### Of `quoted-string`
+
+Faults are met from the left, and the first is the reason. A text that does not begin with `"` is
+refused for that, whatever follows. Within the quotes, each character and each `\` is judged in
+turn, so a string never closed that holds a character it may not is refused for that character, and
+not for its opening `"`. What follows the closing `"` is judged last.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `NO_OPENING_QUOTE` | the text does not begin with `"` | 0, the text's length where it is empty |
+| `UNCLOSED_QUOTE` | no `"` closes the string | the opening `"` |
+| `QUOTED_PAIR` | a `\` not followed by a tab, a space or a visible ASCII character, the end of the text among them | the `\` |
+| `QUOTED_CHARACTER` | a character no `qdtext` is: a control other than a tab, DEL, or a character beyond ASCII | that character |
+| `AFTER_CLOSING_QUOTE` | the text goes on after the closing `"` | the character after it |
+
+`UNCLOSED_QUOTE`, `QUOTED_PAIR` and `QUOTED_CHARACTER` are a media type's reasons of the same
+names, at the same index into the quoted value. What follows a media type's closing `"` is its
+`SEPARATOR`.
+
+### Of `field-value`
+
+A space or a tab that begins the text is met first; then each character in turn, from the left;
+then the spaces and tabs that end it. A text of whitespace alone is refused for
+`LEADING_WHITESPACE`.
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `LEADING_WHITESPACE` | the text begins with a space or a tab | 0 |
+| `CR_LF_OR_NUL` | a CR, an LF or a NUL | that character |
+| `CONTROL` | a control other than a tab, a CR, an LF or a NUL, or DEL | that character |
+| `BEYOND_ASCII` | a character beyond ASCII | that character |
+| `TRAILING_WHITESPACE` | the text ends in spaces or tabs | the first of them |
+
+### Of `token-or-quoted-string`
+
+The writer refuses a value for `QUOTED_CHARACTER` alone, and names no index, since a value's
+refusal names none (A case).
+
 ## The options
 
 A parser of `media-type` takes `min_length` and `max_length` (The length of a text), and the options
@@ -491,8 +639,9 @@ the library's own surface, which no RFC speaks of; their answers are this README
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 310 | it has no read that takes octets |
-| `lone_surrogates` | 7 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 471 | it has no read that takes octets |
+| `lone_surrogates` | 299 | its string cannot hold a lone surrogate, or is octets |
+| `QUOTED_CHARACTER` | 164 | the text it writes from cannot hold a control, DEL or a character beyond ASCII |
 
 ## The families
 
@@ -500,8 +649,12 @@ the library's own surface, which no RFC speaks of; their answers are this README
 |---|---:|---|---|
 | [`beyond-ascii`](beyond-ascii.json) | 169 | Characters beyond ASCII in each part, after 126 and 127 characters of a name, and of each leading octet of UTF-8 in names of 127 characters and 128 | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
 | [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
+| [`choice-field-obs-text`](choice-field-obs-text.json) | 239 | Characters beyond ASCII in a field value, in a quoted string, alone and after a `\`, and in a value to be written, refused, and octets that are no UTF-8 there | the owner's ruling, `docs/surface.md`, against RFC 9110 sections 5.5 and 5.6.4's `obs-text` |
 | [`choice-length-limit`](choice-length-limit.json) | 97 | Texts at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8 and lone surrogates, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 64 | Characters beyond ASCII in a quoted value, and octets that are no UTF-8, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
+| [`field-octets`](field-octets.json) | 112 | Octets that are no UTF-8 in a token, a field name, a field value and a quoted string, first, later and last, beside whitespace, quotes and controls | RFC 9110 sections 5.1, 5.5, 5.6.2 and 5.6.4; this README, The field grammar's octets |
+| [`field-sampled`](field-sampled.json) | 305 | Quoted strings and field values drawn at random from quotes, backslashes, whitespace, separators, controls and characters beyond ASCII | RFC 9110 sections 5.5 and 5.6.4 |
+| [`field-values`](field-values.json) | 803 | Every ASCII character alone, first, later and last in a field value, whitespace at each end and between, values of fields, and two faults in one text | RFC 9110 section 5.5; this README, Of `field-value` |
 | [`first-fault`](first-fault.json) | 39 | Texts breaking two rules, refused for the one judged first, a name that repeats among them, before each fault that may follow its value | this README's order |
 | [`host-patterns`](host-patterns.json) | 75 | Texts that a host's pattern or its classes of characters take and the grammar does not: digits of other scripts, letters that fold to ASCII's, a line's end where a pattern's `$` may match; lists of an option that name one thing twice | RFC 6838 section 4.2, RFC 9110 sections 5.6.2, 5.6.3; this README, The options |
 | [`media-ranges`](media-ranges.json) | 24 | `Accept`'s media ranges, `*` beside other characters, and a type beyond ASCII before `/*` | RFC 6838 section 4.2, RFC 9110 section 12.5.1; The choices |
@@ -509,12 +662,19 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2, against RFC 9110's `token`: The choices |
 | [`no-utf8`](no-utf8.json) | 274 | Octets that are no UTF-8: in each place of a media type and at its end, beside a whole character beyond ASCII and beside other faults, and in names of 127 characters and about it | RFC 6838 section 4.2, RFC 9110 section 5.6; this README, A text given as octets |
 | [`options`](options.json) | 187 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them | this README |
+| [`ows-chars`](ows-chars.json) | 382 | Whether a code point is a space or a tab: the code points of `tchars` | RFC 9110 section 5.6.3 |
+| [`ows-runs`](ows-runs.json) | 542 | Where a run of spaces and tabs that begins a text ends and where one that ends it begins: every ASCII character within one, line ends and a host's other spaces, and characters beyond ASCII before and after | RFC 9110 section 5.6.3 |
 | [`parameters`](parameters.json) | 636 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated, and among 40 names ascending and descending | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3; The choices |
 | [`quoted`](quoted.json) | 280 | Every ASCII character quoted and escaped, empty and unclosed strings | RFC 9110 section 5.6.4 |
+| [`quoted-strings`](quoted-strings.json) | 1,037 | Every ASCII character in a quoted string alone and between others, escaped alone and between others, after its closing quote and in one never closed; empty, unclosed and long strings; two faults in one text | RFC 9110 section 5.6.4; this README, Of `quoted-string` |
 | [`restricted-names`](restricted-names.json) | 326 | Whether a text is a `restricted-name`: every ASCII character first and later, every length about 127 | RFC 6838 section 4.2 |
 | [`rfc-examples`](rfc-examples.json) | 64 | The media types RFC 9110, RFC 6838, RFC 6839 and RFC 2046 write, and types RFCs register | each RFC |
 | [`sampled`](sampled.json) | 300 | Texts drawn at random from names, separators, parameters and quoted strings | as each case's rule |
-| Total | 3,159 | | |
+| [`tchars`](tchars.json) | 382 | Whether a code point is a `tchar`: every one to U+00FF, those that narrowing, a fold or a tag's offset makes a `tchar`, a space or a tab, a host's other letters, digits and spaces, the surrogates and U+10FFFF | RFC 9110 section 5.6.2 |
+| [`token-or-quoted-strings`](token-or-quoted-strings.json) | 340 | Values written as a token or quoted: every ASCII character alone and between others, the empty value, long values, and values no quoted string can hold | RFC 9110 sections 5.6.4 and 5.6.6; this README, `token-or-quoted-string` |
+| [`token-runs`](token-runs.json) | 542 | Where a run of `tchar` that begins a text ends and where one that ends it begins: every ASCII character within one, the empty text, and characters beyond ASCII before and after | RFC 9110 section 5.6.2 |
+| [`tokens`](tokens.json) | 1,272 | Whether a text is a `token` and a field name: every ASCII character alone, first, later and last, long texts, names of fields, RFC 9651's Token where it is none, and characters beyond ASCII | RFC 9110 sections 5.1 and 5.6.2 |
+| Total | 9,115 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section
@@ -524,6 +684,18 @@ two agree. The reason and the index are the scan's; the RFCs name neither. The e
 again with `obs-text` admitted, as RFC 9110 admits it: a case on which that changes the verdict is
 written only to `choice-obs-text`. They are run again with each choice below made the other way,
 and a case on which that changes the verdict or the value accepted is listed with its choice.
+
+The field grammar's answers are computed twice in the same way, by `../tools/fields.py`: by regular
+expressions written from the ABNF of RFC 9110 sections 5.1, 5.5, 5.6.2, 5.6.3 and 5.6.4, with the
+writer's rule, and by a scan written from this README's order, which shares nothing with them and
+gives the reason and the index. A case is written only where the two agree, and a text only once
+for a format. The expressions are run again with `obs-text` admitted: a case on which that changes
+the verdict is written only to `choice-field-obs-text`. The writer then holds the families to what
+this README says they hold, and stops where a case is missing: every ASCII character in each place
+the format's section names; each reason at the first index it can have, and at a text's last
+character where it can stand there; the code points about each bound of a class, U+0000, U+0009,
+U+001F to U+0021, U+007E to U+0080, U+00FF and U+0100; a character beyond U+FFFF; a lone
+surrogate; and the empty text.
 
 ## The limits
 
@@ -572,6 +744,8 @@ ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs 
 ruff format --check conformance/tools  # the layout, by the same
 ```
 
-`ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte; they are
-changed there and synced. A new case goes at the end of its group in `write_cases.py`, so that no
-id moves; a new family is a new file here, written by the tool, with its row in the table above.
+`fields.py` writes the field grammar's families, which `write_cases.py` writes beside the media
+type's. `ltr8cases.py` and `ruff.toml` are ltr8-io-standards' shared code, copied byte for byte;
+they are changed there and synced. A new case goes at the end of its group in `write_cases.py` or
+`fields.py`, so that no id moves; a new family is a new file here, written by the tool, with its
+row in the table above.

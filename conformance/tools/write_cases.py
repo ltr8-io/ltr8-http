@@ -32,6 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import fields  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 
 MAX_NAME = 127
@@ -418,7 +419,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     length_limit(w)
     host_patterns(w)
     no_utf8(w)
-    return w.families, []
+    return w.families + fields.families(), []
 
 
 def rfc_examples(w: Writer) -> None:
