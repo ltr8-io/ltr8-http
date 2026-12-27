@@ -176,6 +176,10 @@ def length_answer(text: str, bounds: tuple[int, int]) -> tuple | None:
     return None
 
 
+def media_type_text(value: dict) -> str:
+    return value["type"] + "/" + value["subtype"] + parameters_text(value["parameters"])
+
+
 def write_media_type(value, options) -> tuple:
     bounds = lengths_of(options)
     if bounds is None or media_type_value(value) is not None:
@@ -184,7 +188,7 @@ def write_media_type(value, options) -> tuple:
     types, suffixes = names_of(options, "types"), names_of(options, "suffixes")
     if type(allow) is not bool or types is None or suffixes is None:
         return NO_PARSER
-    text = value["type"] + "/" + value["subtype"] + parameters_text(value["parameters"])
+    text = media_type_text(value)
     answer = length_answer(text, bounds)
     if answer:
         return answer
@@ -341,6 +345,32 @@ def spelling_faults(cases_dir: Path) -> list[str]:
     return faults
 
 
+SPELL = {
+    "media-type": media_type_text,
+    accept.RANGE: range_text,
+    accept.ACCEPT: lambda value: ", ".join(map(range_text, value)),
+}
+SHAPE = {"media-type": media_type_value, accept.RANGE: range_value, accept.ACCEPT: ranges}
+
+
+def written_faults(cases_dir: Path) -> list[str]:
+    """Each accepted case's ``written``, of a media type, a range and a field, against the text the
+    checker's own means spells for the value read; a value not of its shape is the shared check's
+    to report."""
+    faults = []
+    for path in lc.family_files(cases_dir):
+        data = lc.read_file(path, [])
+        for case in data["cases"] if data else []:
+            fmt = case.get("format")
+            if fmt not in SPELL or "accepted" not in case or "written" not in case:
+                continue
+            if SHAPE[fmt](case["accepted"]) is not None:
+                continue
+            if case["written"] != SPELL[fmt](case["accepted"]):
+                faults.append(f"{path.name}: {case['id']}: written is not the value's text")
+    return faults
+
+
 def field_faults(cases_dir: Path) -> list[str]:
     """What the README says of the formats that the contract leaves to the hub: the input of a
     character's question is one code point, an index answered is one into the input, a field value
@@ -403,7 +433,7 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
-    faults = field_faults(cases) + spelling_faults(cases)
+    faults = field_faults(cases) + spelling_faults(cases) + written_faults(cases)
     if not args.cases:
         faults += choice_faults(cases / "README.md")
     for fault in faults:
