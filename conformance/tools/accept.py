@@ -1682,7 +1682,9 @@ def length_limit(w: Writer) -> None:
         f,
         "Accept fields and media ranges at the length limit and past it in code points, by default,"
         " set lower, set higher and to its upper bound, and below and at a least length, in ASCII"
-        " and beyond it; and lengths that admit nothing.",
+        " and beyond it; lengths that admit nothing; values written under the same lengths, a"
+        " weight and the joins counted; and values read whose canonical text a length the read"
+        " kept refuses.",
     )
     for fmt in (ACCEPT, RANGE):
         for n in (MAX_LENGTH, MAX_LENGTH + 1):
@@ -1820,7 +1822,7 @@ def canonical_text(w: Writer) -> None:
         f,
         "Spellings of one Accept written as the one canonical text: each range as a media type is"
         " written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges"
-        " joined by ', '.",
+        " joined by ', '; and ranges and fields written from a value.",
     )
     for text in [
         "TEXT/HTML",

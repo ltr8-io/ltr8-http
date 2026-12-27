@@ -18,7 +18,8 @@ libraries is published at https://ltr8.io.
 A media type longer than 1,024 code points is refused before it is read, unless the caller raises
 the limit, to 8,192 at most: [`docs/surface.md`](docs/surface.md) names the option. The
 limits are the library's and no standard's. A longer text takes a parser of one's own. A write is
-held to the same limits: a value whose text would be longer than the limit is not written.
+held to the same limits, so a format writes no text its own read refuses: the Java's `main` does
+so, not released, and the other four ports' writes are not limited until their formats come.
 
 The grammar of a field itself, RFC 9110 section 5, is a set of questions of its own: whether a text
 is a `token` or a field name, a `quoted-string` and the text it quotes, a value written as a token

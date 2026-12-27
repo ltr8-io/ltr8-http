@@ -1,4 +1,4 @@
-{"family": "choice-accept-text", "about": "Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', '.", "cases": [
+{"family": "choice-accept-text", "about": "Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', '; and ranges and fields written from a value.", "cases": [
 {"id": "choice-accept-text.spelling.1", "format": "accept-text", "input": "TEXT/HTML", "accepted": "text/html"},
 {"id": "choice-accept-text.spelling.2", "format": "accept-text", "input": "Text/*", "accepted": "text/*"},
 {"id": "choice-accept-text.spelling.3", "format": "accept-text", "input": "*/*", "accepted": "*/*"},

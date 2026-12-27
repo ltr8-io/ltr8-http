@@ -1,4 +1,4 @@
-{"family": "choice-canonical-text", "about": "Spellings of one media type written as the one canonical text: names in lower case, parameters sorted, the charset folded, a value as a token where it is one.", "cases": [
+{"family": "choice-canonical-text", "about": "Spellings of one media type written as the one canonical text: names in lower case, parameters sorted, the charset folded, a value as a token where it is one; and media types written from a value.", "cases": [
 {"id": "choice-canonical-text.spelling.1", "format": "media-type", "input": "TEXT/PLAIN", "accepted": {"parameters": {}, "subtype": "plain", "type": "text"}, "written": "text/plain"},
 {"id": "choice-canonical-text.spelling.2", "format": "media-type", "input": "Text/Plain;A=B", "accepted": {"parameters": {"a": "B"}, "subtype": "plain", "type": "text"}, "written": "text/plain;a=B"},
 {"id": "choice-canonical-text.spelling.3", "format": "media-type", "input": "text/plain;B=2;a=1", "accepted": {"parameters": {"a": "1", "b": "2"}, "subtype": "plain", "type": "text"}, "written": "text/plain;a=1;b=2"},

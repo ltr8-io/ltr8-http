@@ -1,4 +1,4 @@
-{"family": "options", "about": "The options allow_parameters, types and suffixes, alone and together, judged in that order after the text, and options that build no parser.", "cases": [
+{"family": "options", "about": "The options allow_parameters, types and suffixes, alone and together, judged in that order after the text, and options that build no parser; and values written under them, at each member of a list and between two, and in their order, after the length.", "cases": [
 {"id": "options.admits.1", "format": "media-type", "options": {"allow_parameters": false}, "input": "text/html", "accepted": {"parameters": {}, "subtype": "html", "type": "text"}, "written": "text/html"},
 {"id": "options.admits.2", "format": "media-type", "options": {"allow_parameters": false}, "input": "text/html;charset=utf-8", "refused": {"constraint": "allow_parameters"}},
 {"id": "options.admits.3", "format": "media-type", "options": {"allow_parameters": false}, "input": "text/html;", "accepted": {"parameters": {}, "subtype": "html", "type": "text"}, "written": "text/html"},

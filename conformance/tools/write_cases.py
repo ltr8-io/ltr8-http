@@ -740,7 +740,7 @@ def canonical_text(w: Writer) -> None:
         "choice-canonical-text",
         "Spellings of one media type written as the one"
         " canonical text: names in lower case, parameters sorted, the charset folded,"
-        " a value as a token where it is one.",
+        " a value as a token where it is one; and media types written from a value.",
     )
     for text in ["TEXT/PLAIN", "Text/Plain;A=B", "text/plain;B=2;a=1", "text/plain;b=2;A=1;c=3",
                  'text/plain;a="b"', 'text/plain;a="B"', 'text/plain;charset="UTF-8"', "text/plain;CHARSET=Utf-8",
@@ -765,7 +765,9 @@ def options(w: Writer) -> None:
     cases = w.family(
         "options",
         "The options allow_parameters, types and suffixes, alone and"
-        " together, judged in that order after the text, and options that build no parser.",
+        " together, judged in that order after the text, and options that build no parser;"
+        " and values written under them, at each member of a list and between two, and in"
+        " their order, after the length.",
     )
     texts = ["text/html", "text/html;charset=utf-8", "text/html;", "text/html; ;", "image/svg+xml",
              "application/json", "application/ld+json", "Application/LD+JSON", "application/jsonx",
@@ -941,7 +943,9 @@ def length_limit(w: Writer) -> None:
         family,
         "Texts at the length limit and past it, by default, set lower, set higher and to its upper"
         " bound, and below and at a least length, media types and not, in ASCII and beyond it, a"
-        " length being the code points; and lengths that admit nothing.",
+        " length being the code points; lengths that admit nothing; values written under the same"
+        " lengths, an escape counted, and the length before the options; and values read whose"
+        " canonical text a least length the read kept refuses.",
     )
 
     def add(group: str, text: str, options: dict | None = None) -> None:
