@@ -20,6 +20,29 @@ Capabilities).
 | Go | `lone_surrogates`: its text is a `string` of bytes, which holds none |
 | Rust | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
 
+Each row is of the port at the commit of the suite it pins, and every pin holds the suite at
+version 2 of the case format. No port's reader reads version 3 yet. At version 3 these change:
+
+- A port whose write takes no options declares `write_options`, and skips the 326 `value` cases
+  that hold one. A port whose write's refusal carries no reason or constraint as data declares
+  `write_reasons`, and one whose refusal for a length carries no count declares `count`; these two
+  skip no case. The writes of 1.0.0 are each port's write of a media type: they take no option,
+  refuse nothing and are held to no length, and none writes a media range, an `Accept` or a value
+  as a token or quoted. Each port's format is to come but the Java's.
+- The Java's `main`, not released, has `MediaTypeFormat` and `AcceptFormat`, whose writes take
+  their options and whose refusals carry the constraint as data, and `FieldGrammar`, whose writer's
+  refusal carries `QUOTED_CHARACTER` as data, so it lacks neither `write_options` nor
+  `write_reasons`. Its `MediaTypeConstraintException` and `AcceptConstraintException` carry no
+  count yet, where the family's rule is that every library's own refusal for a length carries one;
+  its refusal functions are handed the count. They gain `count()` in the pull request that moves
+  its reader to version 3.
+- The writes of 1.0.0 are not limited, in any port. A reader at version 3 expects the write of a
+  value read refused where its canonical text breaks the case's own bound, and the README lists the
+  13 accepted cases of this suite where it does (The spellings out of bounds); the Java's formats
+  refuse them.
+
+A port that moves its pin to version 3 states its declarations here.
+
 ## Ones that change an answer
 
 None.
@@ -48,10 +71,22 @@ None.
   and a comma begins at 2 in the suite and at 3 in the Java. The other ports' `Accept` is to come.
 - **A refusal by an option holds no media type, in any port.** The rule of every ltr8 library is
   that a refusal holds nothing of the text (the contract's Judging a case), so that it can be
-  logged. A caller reads the text with no option on the media type, and asks
-  `parser.violation(mediaType)`, `parser.violation(media_type)`, `parser.Violation(mediaType)` or
-  `parser.violation(&media_type)` which option it breaks. Each names the same option, and the suite
-  asks for no media type of a refusal.
+  logged. A caller reads the text with no option on the media type, and asks which option it
+  breaks: of 1.0.0, `parser.violation(mediaType)` in the Java and the TypeScript,
+  `parser.violation(media_type)`, `parser.Violation(mediaType)` and `parser.violation(&media_type)`.
+  Each names the same option, and the suite asks for no media type of a refusal. The Java's `main`
+  has no `violation`: a write of the media type by a format with the options refuses for the option
+  it breaks, as the suite's `value` cases state, and `isWritable` answers whether it would.
+- **A write by parts given parts that are not the text's is the caller's fault**, and no case
+  states it (`conformance/cases/README.md`, A value written). The Java's write by parts, on its
+  `main`, throws an `IllegalArgumentException`, after it has judged the length. A write by parts of
+  the other ports is to come.
+- **A value outside the suite's shape is each port's own.** The suite states a value of the shape a
+  read gives, and a port makes its own value of it. What a write answers of a value no read gives is
+  the port's. The Java's `MediaType.of` judges again the parts of a text it is given and throws an
+  `IllegalArgumentException` where a read would not find them, and its `MediaRange` and `Accept`
+  are made by a read alone, so its writes are given no value outside the shape. The other ports'
+  formats are to come.
 - **A refusal with no index says so as each host does.** It is -1 in the Java and the Go, absent in
   the TypeScript, and `None` in the Python and the Rust.
 - **A part of a larger text is read as each language reads one.** The Java takes `from` and `to`,

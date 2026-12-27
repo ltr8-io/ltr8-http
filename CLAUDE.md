@@ -19,7 +19,9 @@ Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and 
 its own repository. The conformance suite's stated cases are written, in `conformance/cases/`, and
 each port's own test asks them. The suite holds the cases of RFC 9110 section 5's field grammar too
 (#52), and of the `Accept` field, section 12.5.1, with its list rule (#53), which no port has
-released. The comparison of ports is not written. `docs/surface.md` gives
+released. It is written to version 3 of the case format, which states a format's writes under its
+options and the count of every refusal for a length; no port's reader reads version 3 yet. The
+comparison of ports is not written. `docs/surface.md` gives
 each question and its name in each port.
 
 ## The ports
