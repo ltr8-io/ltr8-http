@@ -495,7 +495,7 @@ suite held no fault.
 
 | Format | Reads | Value | Writes |
 |---|---|---|---|
-| `media-type` | a media type with its parameters, RFC 9110 section 8.3.1, its names RFC 6838 section 4.2's | an object, below | the canonical text, in every accepted case |
+| `media-type` | a media type with its parameters, RFC 9110 section 8.3.1, its names RFC 6838 section 4.2's | an object, below | the canonical text, of the value read and of a `value`, under the case's options |
 | `restricted-name` | RFC 6838 section 4.2's `restricted-name` alone: a type, a subtype or a structured syntax suffix | whether the text is one: `true` or `false` | nothing |
 | `tchar` | one code point, RFC 9110 section 5.6.2's `tchar` | whether it is one | nothing |
 | `ows-char` | one code point, a field's whitespace, RFC 9110 section 5.6.3 | whether it is one | nothing |
@@ -507,8 +507,8 @@ suite held no fault.
 | `token-or-quoted-string` | nothing: a case holds a `value`, a text | | the value as a `token` where it is one, and otherwise as a `quoted-string` |
 | `field-value` | RFC 9110 section 5.5's `field-value` | the text itself | nothing |
 | `list-elements` | RFC 9110 section 5.6.1's list: where each element begins and ends | an array of objects, `from` and `to` | nothing |
-| `media-range` | one element of `Accept` alone, RFC 9110 section 12.5.1: a media range and its weight | an object, below | nothing |
-| `accept` | the value of an `Accept` field, RFC 9110 section 12.5.1 | an array of ranges | nothing |
+| `media-range` | one element of `Accept` alone, RFC 9110 section 12.5.1: a media range and its weight | an object, below | the canonical text, of the value read and of a `value`, under the case's options |
+| `accept` | the value of an `Accept` field, RFC 9110 section 12.5.1 | an array of ranges | the canonical text, of the value read and of a `value`, under the case's options |
 | `accept-text` | the value of an `Accept` field | its canonical text | nothing |
 | `accept-weight` | nothing: a case holds a `value`, a field and a media type | | the weight the field gives the media type, in thousandths |
 
@@ -541,8 +541,7 @@ The text is `type "/" subtype parameters`:
   section 4.3: "It is an error for a specific parameter to be specified more than once").
 - **A media range**, a type or a subtype that is `*`, is refused: it is `Accept`'s pattern over
   media types, and `*` is no `restricted-name` character.
-- **A media type is made only by a read.** No port has a value to write that was not read from a
-  text, so no case holds `value`: every accepted case's `written` is the writer's answer.
+- **A value to write** is a case's `value`, of the shape below and no wider (A value written).
 
 The value is an object:
 
@@ -559,8 +558,50 @@ as a token where it is a non-empty run of `tchar` and otherwise as a quoted stri
 escaped by `\`, with no whitespace. Which spelling is canonical is the library's choice. RFC 9110
 makes names case-insensitive (sections 5.6.6 and 8.3.1) and a token equal to its quoted form
 (section 5.6.6). RFC 6838 section 4.3 attaches no meaning to the order of the parameters, and RFC
-9110 says nothing of it. Neither makes a rule of one spelling. Every accepted case's `written` rests
-on that choice, and the `choice-canonical-text` family aims at it.
+9110 says nothing of it. Neither makes a rule of one spelling. Every `written` of the format, of a
+value read or of a `value`, rests on that choice, and the `choice-canonical-text` family aims at it.
+
+### A value written
+
+A write of `media-type`, `media-range` or `accept` is the format's, made with the case's options:
+of the value read, beside `accepted`, and of a case's `value`. It writes the canonical text, which
+the same format reads back to the same value (the contract's The rule of a write). It is judged as
+the read of that text would be: its length first (The length of a text, The length of an
+`Accept`), then, of a media type, the options on the value in their order (The options). A write
+refused writes nothing.
+
+A `value` holds a value in the shape `accepted` holds, the shape a read gives, and nothing wider: a
+type and a subtype are each a `restricted-name` in lower case, or of a range `*` where a read gives
+one; a parameter's name is a `token` in lower case, and its value a text of tabs, spaces and
+visible ASCII characters, the characters a quoted string holds, `charset`'s in lower case; a range
+has no parameter named `q`, which is its weight; and `suffix` is there exactly where the subtype
+holds a `+`, and is what follows its last one. `../tools/check.py` holds every `value` and every
+`accepted` to it. Every value of the shape has a text, so a write of a `value` is refused for a
+length, or of a media type for an option on the value, and never for a reason: these three formats
+have no writer's reason (The writer's reasons). A reader makes its port's value from `value` as the
+port makes one. A port whose value is made only by a read, as the Java's are, reads the value's
+canonical text with no bound that text breaks, and [`../../docs/surface.md`](../../docs/surface.md)
+says how its reader does it.
+
+What a port's write does with a host value outside the shape is the port's own, and no case states
+it: a type that is no `restricted-name`, a name in upper case, a value holding a control, a range
+with a parameter `q`, a suffix that is not its subtype's. A port whose value is made only by a read
+has no such value. A port whose write takes a value a caller builds judges it before it writes, and
+the refusal of one outside the shape is its own, held by its own tests and named in
+[`../../docs/differences.md`](../../docs/differences.md). A value of the shape, however rare, is a
+case of the suite.
+
+**A write by parts** is each port's own, as the contract says: the Java's
+`MediaTypeFormat.write(sink, text, from, to, slash, subtypeEnd)` writes the range of a text whose
+type and subtype stand where the caller says, and a reader asks it of each case whose value read it
+can be made from. Parts that are not where a read of the text finds them are the caller's fault and
+no refusal of the format: the Java's throws an `IllegalArgumentException`, and a write by parts of
+the Go or the Rust, to come, panics. No case states it. This is the manager's decision, and the
+owner has not ruled on it.
+
+**A write of a text** writes the text as given, where the format's read reads it (the contract's A
+write of a text). [`../../docs/surface.md`](../../docs/surface.md) says which formats each port's
+write of a text answers for.
 
 ### The length of a text
 
@@ -578,8 +619,22 @@ answer, but only why a text beyond ASCII is refused: for its length where its co
 option, and otherwise for its form. A read of a range holds the range's length.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
-option and no index. The refusal is a constraint on the text: there is no media type to judge or to
-hand back.
+option and no index, and holding the text's code points as its `count`: of octets, the characters
+they decode to (A text given as octets). The refusal is a constraint on the text: there is no media
+type to judge or to hand back.
+
+The lengths hold a write as they hold a read. The text a write would write, the canonical text, is
+counted in code points, its escapes with it, and a write whose text breaks one is refused for that
+option, naming no index, with the code points of that text as its `count`, and writes nothing. The
+length is judged before the options on the value: a media type with parameters, written under an
+`allow_parameters` of `false` and a `max_length` its text breaks, is refused for `max_length`.
+`choice-length-limit` holds the writes, in the groups whose names begin `write-`: by default at
+1,024 and 1,025 code points, at the upper bound, set lower and as a least length, a quoted value
+whose every `"` is two code points written, and the length before the options.
+
+A media type's canonical text is never longer than the text it was read from, and may be shorter,
+as `a/b ; c=d` is written `a/b;c=d`. So a `min_length` the read keeps may refuse the write of the
+value read. Such a case is the contract's spelling out of bounds (The spellings out of bounds).
 
 ### A text given as octets
 
@@ -611,9 +666,8 @@ integer cannot hold. Its reader passes those, as cases run and not skipped, and 
 number.
 
 The default and the upper bound are the library's own: RFC 9110 bounds no field value, and RFC 6838
-only a name. A limit is on a text that is read, and the canonical text is never longer than the text
-it was read from. `restricted-name` has neither option, since RFC 6838 bounds a name at 127, and no
-option of `types` or `suffixes` is held to them.
+only a name. A limit is on a text that is read and on a text written. `restricted-name` has neither
+option, since RFC 6838 bounds a name at 127, and no option of `types` or `suffixes` is held to them.
 
 ### `restricted-name`
 
@@ -644,7 +698,7 @@ What a case of each format holds, and what a port answers:
 | `token-end`, `token-start`, `ows-end`, `ows-start` | `input`, and `accepted` | an index, an integer, in code points | `lone_surrogates` |
 | `quoted-string` | `input` or `octets`, and `accepted` or `refused` | the text quoted, or a refusal's reason and index | `octets`, `lone_surrogates` |
 | `field-value` | `input` or `octets`, and `accepted` or `refused` | the text itself, or a refusal's reason and index | `octets`, `lone_surrogates` |
-| `token-or-quoted-string` | `value`, and `written` or `refused` | the text written, or a refusal, of which the case states the reason and no index | `lone_surrogates`, `QUOTED_CHARACTER` |
+| `token-or-quoted-string` | `value`, and `written` or `refused` | the text written, or a refusal, of which the case states the reason and no index | `lone_surrogates`, `QUOTED_CHARACTER`, `write_reasons` |
 
 **A read of a range.** The suite cannot see a read that strays outside its range, so a reader
 sets one up. It asks each case of every read of a range its port has, with the case's text inside a
@@ -711,10 +765,10 @@ a token and its quoted form equal; that a token is written as itself is the libr
 one the issue states, and the media type writes each parameter's value by it. A value holding a
 character no quoted string can hold, quoted or escaped, is refused for `QUOTED_CHARACTER`: an ASCII
 control (CTL, RFC 5234, DEL among them) other than a tab, or a character beyond ASCII. It is a
-writer's reason, held to the verdict alone (Judging a case). A port's writer whose refusal names an
-index names the first such character of the value, counted in code points as every index is; a value
-case states no index, so the port's own tests hold it. Each value written quoted is read back by
-`quoted-string` to itself.
+writer's reason (The writer's reasons), given with the port's refusal for a value it cannot write. A
+port's writer whose refusal names an index names the first such character of the value, counted in
+code points as every index is; a value case states no index, so the port's own tests hold it. Each
+value written quoted is read back by `quoted-string` to itself. The writer takes no option.
 
 ### `field-value`
 
@@ -760,8 +814,8 @@ What a case of each format holds, and what a port answers:
 | Format | A case holds | A port answers | Capabilities its cases mark |
 |---|---|---|---|
 | `list-elements` | `input`, and `accepted` | where each element begins and ends: an array of objects, each `from` and `to`, in code points | `lone_surrogates` |
-| `media-range` | `input`, `options` or none, and `accepted` or `refused` | a range and its weight, an object below, or a refusal's reason and index, or the option broken | `lone_surrogates` |
-| `accept` | `input`, `options` or none, and `accepted` or `refused` | an array of ranges in the order the field lists them, or a refusal | `lone_surrogates` |
+| `media-range` | `input`, `options` or none, and `accepted` with `written`, or `refused`; or `value`, `options` or none, and `written` or `refused` | a range and its weight, an object below, and its canonical text, or a refusal's reason and index, or the option broken and its `count` | `lone_surrogates`, `write_options`, `write_reasons`, `count` |
+| `accept` | `input`, `options` or none, and `accepted` with `written`, or `refused`; or `value`, `options` or none, and `written` or `refused` | an array of ranges in the order the field lists them, and its canonical text, or a refusal | `lone_surrogates`, `write_options`, `write_reasons`, `count` |
 | `accept-text` | `input`, and `accepted` | the canonical text of the field read | none |
 | `accept-weight` | `value`, an object of `accept` and `media_type`, and `written` | the weight the field gives the media type, in thousandths, written as decimal digits | none |
 
@@ -857,6 +911,11 @@ The value is an object:
 
 A media range has no `suffix`: it is no media type, and is matched against one.
 
+`written` is the range's canonical text, as `accept-text` writes a range of a field: the range as a
+media type's canonical text is written, `*` as the type or the subtype where it is one, then, where
+its weight is not 1,000, `;q=` and the weight in the fewest digits. A `value` of the format is such
+an object, written so (A value written).
+
 ### `accept`
 
 The text is the value of an `Accept` field, `#( media-range [ weight ] )`: the combined field value,
@@ -872,6 +931,10 @@ A text that holds no element, the empty text, `,` and `, ,` among them, is a fie
 not explicitly mentioned in the field are considered unacceptable." That an empty field is read so,
 and not as an absent one, is the Java pull request's choice 9, and each such case is listed with it.
 A text of spaces and tabs alone is one element, and refused for `NO_SLASH`.
+
+`written` is the field's canonical text, the text `accept-text` answers for it: each range's, in
+order, joined by `, `, and the empty text for a field of no range. A `value` of the format is an
+array of ranges, written so (A value written).
 
 **The order a field is judged in**, which decides the reason where a text breaks two rules:
 
@@ -899,7 +962,9 @@ canonical text is (`media-type`), `*` as the type or the subtype where it is one
 weight is not 1,000, `;q=` and the weight with the fewest digits that spell it (`0`, `0.5`, `0.05`,
 `0.001`), and the ranges joined by `, `. The text written reads back to the same
 ranges. Which spelling is canonical is the library's choice, the Java pull
-request's choice 13, and every case of the format is in `choice-accept-text`.
+request's choice 13, and every case of the format is in `choice-accept-text`. It is the text
+`accept` writes for the value read, its `written`, asked here of a field read alone and with no
+option, by every read of `accept` the port has and then its write.
 
 ### `accept-weight`
 
@@ -928,10 +993,40 @@ A parser of `media-range` and of `accept` holds the length of its text to `min_l
 `max_length`, as a media type's parser does (The length of a text): 1,024 code points by default,
 and at most 8,192, a `max_length` of 0, negative or above 8,192 refused, and so is a `min_length`
 negative or above `max_length`. A text of a length they refuse is refused for that, naming the
-option and no index, whatever else is wrong with it. The bound is the Java pull request's choice 4,
-and every case of a length or an option is in `choice-accept-length`. No other case's text is longer
-than 1,024 code points. `list-elements` has no length: it reads its text once, and the reader of a
-field bounds the field. `accept-weight`'s field is read with no option.
+option and no index, whatever else is wrong with it, with the text's code points as its `count`. The
+bound is the Java pull request's choice 4, and every case of a length or an option is in
+`choice-accept-length`. No other case's input is longer than 1,024 code points. `list-elements`
+has no length: it reads its text once, and the reader of a field bounds the field.
+`accept-weight`'s field is read with no option.
+
+The lengths hold a write of a range and of a field as they hold a read, as a media type's do (The
+length of a text): the canonical text the write would write is counted in code points, a range's
+weight and the `, ` between two ranges with it, and a write whose text breaks a bound is refused
+for it, naming no index, with that count. `choice-accept-length` holds the writes, in the groups
+whose names begin `write-`: a range of a long value, a weighted range, and a field of many ranges
+ending in a weighted one, by default at 1,024 and 1,025 code points, at the upper bound, and set
+lower and as a least length; and each weight's spelling, `, ` and a field of no range at a bound.
+No bound counts a field's ranges: a field of any number of them is held only to its length.
+
+A range's canonical text is never longer than the text read, and may be shorter: `a/b;q=0.500` is
+written `a/b;q=0.5`. A field's may be longer, by a space after each comma: `a/b,c/d`, of 7 code
+points, is written `a/b, c/d`, of 8. So a length the read keeps may refuse the write of the value
+read (The spellings out of bounds).
+
+### The spellings out of bounds
+
+An accepted case whose `written` breaks a length of its own, set or by default, is the contract's
+spelling out of bounds, and its write of the value read is refused for that length, with the code
+points of `written` as its `count`. These are the cases of the suite that are the contract's
+spelling out of bounds: `choice-length-limit.spelling.2`, `choice-length-limit.spelling.3`,
+`choice-length-limit.spelling.5`, `choice-length-limit.spelling.6`,
+`choice-accept-length.default.9`, `choice-accept-length.spelling.2`,
+`choice-accept-length.spelling.3`, `choice-accept-length.spelling.5`,
+`choice-accept-length.spelling.6`, `choice-accept-length.spelling.9`,
+`choice-accept-length.spelling.11`, `choice-accept-length.spelling.12` and
+`choice-accept-length.spelling.14`. A reader expects each write refused so; `../tools/check.py`
+holds the list to the cases, both ways. `choice-accept-length.default.9` is refused by the default
+`max_length`: 256 ranges joined by bare commas, a field of 1,024 code points, are written in 1,279.
 
 ## The reasons
 
@@ -1030,16 +1125,20 @@ A text whose length the options refuse is refused for that, before any reason. `
 
 ### Of `token-or-quoted-string`
 
-The writer refuses a value for `QUOTED_CHARACTER` alone, and the case names no index, since a
-value's refusal names none (A case). A port's writer that names one names the first character the
-value holds that no quoted string can hold (`token-or-quoted-string`).
+The writer refuses a value for `QUOTED_CHARACTER` alone, a writer's reason (The writer's reasons),
+and the case names no index, since a value's refusal names none (A case). A port's writer that
+names one names the first character the value holds that no quoted string can hold
+(`token-or-quoted-string`).
 
 ## The options
 
 A parser of `media-type` takes `min_length` and `max_length` (The length of a text), and the options
 below, each unset until given. They judge the media type read, once the text is one: a text that is
-not one is refused for that first. They are judged in the order listed, and the constraint named is
-the first broken.
+not one is refused for that first. They judge a media type written as well, once the length of its
+text is judged (A value written). They are judged in the order listed, and the constraint named is
+the first broken. Each holds the cases of a write in `options`, in the groups `write-admits` and
+`write-order`: of `types` and `suffixes`, a name at each member of a list, a name between two
+members and beside one, a name a member begins or ends, and a member in another case.
 
 | Option | Value | Admits | Constraint |
 |---|---|---|---|
@@ -1056,13 +1155,56 @@ above 8,192, where `min_length` is above `max_length`, set or by default, where 
 that is no `restricted-name`, or where `suffixes` holds one that is none or holds a `+`. Options are
 the library's own surface, which no RFC speaks of; their answers are this README's.
 
+A media type refused for one of these three is refused for a constraint on the value read, and the
+reader writes that value again under all the case's options (the contract's Judging a case). Its
+canonical text is never longer than the text read, so it breaks no default length.
+`../tools/write_cases.py` holds this, and stops where it fails.
+
+## The writer's reasons
+
+A write refuses a value that no text of its format spells, for this reason, and names no index:
+
+| Reason | Of | What is wrong |
+|---|---|---|
+| `QUOTED_CHARACTER` | `token-or-quoted-string` | a character no quoted string can hold, quoted or escaped: an ASCII control (CTL, RFC 5234, DEL among them) other than a tab, or a character beyond ASCII, a lone surrogate among them |
+
+`token-or-quoted-string` reads nothing, so its reason is a writer's alone, given with the port's
+refusal for a value it cannot write, which [`../../docs/surface.md`](../../docs/surface.md) names.
+It takes no option, so no case holds the reason under one. `media-type`'s `QUOTED_CHARACTER` is a
+reason of a read, of a quoted value holding such a character, at the character.
+
+`media-type`, `media-range` and `accept` have no writer's reason: every value of their shape has a
+text (A value written). A write of one is refused for a length, or of a media type for an option,
+and for nothing else.
+
+## The writer's options
+
+A write takes every option of its format: `min_length` and `max_length` of `media-type`,
+`media-range` and `accept`, and `allow_parameters`, `types` and `suffixes` of `media-type`. No
+option was a writer's at version 2 of the case format, when a write took none:
+
+No option of this library is a writer's.
+
+A `value` case holding any option marks `write_options` (The capabilities).
+
 ## The capabilities
+
+`QUOTED_CHARACTER` is a writer's reason, and marks each `value` refused for it (The writer's
+reasons). `write_options` marks a `value` case that holds an option, since no option is a writer's
+(The writer's options). `write_reasons` and `count` are capabilities of an answer, which skip no
+case: a port that declares `write_reasons` is held to the verdict alone of every write refused, and
+one that declares `count` compares no count.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `octets` | 471 | it has no read that takes octets |
 | `lone_surrogates` | 385 | its string cannot hold a lone surrogate, or is octets |
 | `QUOTED_CHARACTER` | 164 | the text it writes from cannot hold an ASCII control, DEL among them, or a character beyond ASCII |
+| `write_options` | 326 | its write takes no options |
+| `write_reasons` | 378 | its write's refusal carries no reason or constraint as data |
+| `count` | 196 | its refusal for a length carries no count |
+
+Each port's declarations are in [`../../docs/differences.md`](../../docs/differences.md).
 
 ## The families
 
@@ -1076,11 +1218,11 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`accept-sampled`](accept-sampled.json) | 271 | Accept fields drawn at random from ranges, stars, commas, whitespace, parameters, weights, quotes, backslashes, controls and characters beyond ASCII, seeded so that every run draws the same | as each case's rule |
 | [`accept-weights`](accept-weights.json) | 262 | The weight an Accept gives a media type, RFC 9110 section 12.5.1: its examples, Table 5 as its verified erratum 7138 corrects it, every ordered pair of the nine shapes of range that match one media type, parameters matched in every order and case, quoted and folded, a media type no range matches, a weight of 0, and the empty field | RFC 9110 sections 12.4.3 and 12.5.1, erratum 7138; The choices |
 | [`beyond-ascii`](beyond-ascii.json) | 169 | Characters beyond ASCII in each part, after 126 and 127 characters of a name, and of each leading octet of UTF-8 in names of 127 characters and 128 | RFC 6838 section 4.2, RFC 9110 section 5.6.2 |
-| [`choice-accept-length`](choice-accept-length.json) | 120 | Accept fields and media ranges at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, in ASCII and beyond it; and lengths that admit nothing | the Java pull request's choice 4, awaiting the owner's ruling; this README, The length of an `Accept` |
-| [`choice-accept-text`](choice-accept-text.json) | 41 | Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', ' | the Java pull request's choice 13, awaiting the owner's ruling; this README, `accept-text` |
-| [`choice-canonical-text`](choice-canonical-text.json) | 32 | Spellings of one media type, written as the one canonical text | the library's choice, this README |
+| [`choice-accept-length`](choice-accept-length.json) | 249 | Accept fields and media ranges at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, in ASCII and beyond it; lengths that admit nothing; values written under the same lengths, a weight and the joins counted; and values read whose canonical text a length the read kept refuses | the Java pull request's choice 4, awaiting the owner's ruling; this README, The length of an `Accept` |
+| [`choice-accept-text`](choice-accept-text.json) | 61 | Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', '; and ranges and fields written from a value | the Java pull request's choice 13, awaiting the owner's ruling; this README, `accept-text` |
+| [`choice-canonical-text`](choice-canonical-text.json) | 50 | Spellings of one media type, written as the one canonical text; and media types written from a value | the library's choice, this README |
 | [`choice-field-obs-text`](choice-field-obs-text.json) | 239 | Characters beyond ASCII in a field value, in a quoted string, alone and after a `\`, and in a value to be written, refused, and octets that are no UTF-8 there | the owner's ruling, `docs/surface.md`, against RFC 9110 sections 5.5 and 5.6.4's `obs-text` |
-| [`choice-length-limit`](choice-length-limit.json) | 97 | Texts at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8 and lone surrogates, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 142 | Texts at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8 and lone surrogates, and octets that are no UTF-8; lengths that admit nothing; values written under the same lengths, an escape counted, and the length before the options; and values read whose canonical text a least length the read kept refuses | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 64 | Characters beyond ASCII in a quoted value, and octets that are no UTF-8, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`field-octets`](field-octets.json) | 112 | Octets that are no UTF-8 alone, first, later and last in a token, a field name and a field value, beside whitespace and a control in a field value, and in each place about a quoted string's quotes | RFC 9110 sections 5.1, 5.5, 5.6.2 and 5.6.4; this README, The field grammar's octets |
 | [`field-sampled`](field-sampled.json) | 305 | Quoted strings and field values drawn at random from quotes, backslashes, whitespace, separators, controls and characters beyond ASCII | RFC 9110 sections 5.5 and 5.6.4 |
@@ -1092,7 +1234,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`module-tables`](module-tables.json) | 49 | Texts first stated in one port's own test tables; no port is the reference | as each case's rule |
 | [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2, against RFC 9110's `token`: The choices |
 | [`no-utf8`](no-utf8.json) | 274 | Octets that are no UTF-8: in each place of a media type and at its end, beside a whole character beyond ASCII and beside other faults, and in names of 127 characters and about it | RFC 6838 section 4.2, RFC 9110 section 5.6; this README, A text given as octets |
-| [`options`](options.json) | 187 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them | this README |
+| [`options`](options.json) | 373 | `allow_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them; values written under them, at each member of a list and between two, and in their order | this README |
 | [`ows-chars`](ows-chars.json) | 382 | Whether a code point is a space or a tab: the code points of `tchars` | RFC 9110 section 5.6.3 |
 | [`ows-runs`](ows-runs.json) | 542 | Where a run of spaces and tabs that begins a text ends and where one that ends it begins: every ASCII character within one, line ends and a host's other spaces, and characters beyond ASCII before and after | RFC 9110 section 5.6.3 |
 | [`parameters`](parameters.json) | 636 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated, and among 40 names ascending and descending | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3; The choices |
@@ -1106,7 +1248,7 @@ the library's own surface, which no RFC speaks of; their answers are this README
 | [`token-or-quoted-strings`](token-or-quoted-strings.json) | 340 | Values written as a token or quoted: every ASCII character alone and between others, the empty value, long values, and values no quoted string can hold | RFC 9110 sections 5.6.4 and 5.6.6; this README, `token-or-quoted-string` |
 | [`token-runs`](token-runs.json) | 542 | Where a run of `tchar` that begins a text ends and where one that ends it begins: every ASCII character within one, the empty text, and characters beyond ASCII before and after | RFC 9110 section 5.6.2 |
 | [`tokens`](tokens.json) | 1,272 | Whether a text is a `token` and a field name: every ASCII character alone, first, later and last, long texts, names of fields, texts on which RFC 9651's Token and a `token` part, and characters beyond ASCII | RFC 9110 sections 5.1 and 5.6.2 |
-| Total | 17,923 | | |
+| Total | 18,321 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section
@@ -1149,6 +1291,21 @@ beyond U+FFFF; and in `choice-accept-length`, each bound on a length at its figu
 by default, at the upper bound, set lower and set as a least length, a length of code points beyond
 U+FFFF, and each way options make no parser.
 
+A write is computed twice in the same way. The text written, of a value read and of a `value`, is
+the canonical text of `write_cases.py` or `accept.py`, read back to the same value by the regular
+expressions and by the scan; its length is counted as that text's code points and again as a sum
+over the value's parts, each parameter's value as `fields.py`'s writer spells it, and a case is
+written only where the two agree. The length is judged first, then a media type's options, by the
+same rules as a read's. `write_cases.py` stops where a case refused for an option on the value read
+has a value whose text breaks the default length, and where a `value` setting no `max_length` is
+refused otherwise than by the default; `accept.py` stops where `choice-accept-length` lacks a write
+of a range, a weighted range or a field at each bound and one past it. `../tools/check.py` holds
+every `value` case of `media-type`, `media-range`, `accept` and `token-or-quoted-string` to a third
+means, its own `write`, which spells a value by regular expressions and a weight by its decimal
+digits, states the defaults and the bounds again, and judges in the README's order; and holds every
+value to the shape of A value written. It gives `accept-weight`, which takes no option and is
+computed twice by `accept.py`, none.
+
 ## The limits
 
 A limit is a refusal that no option moves, by the owner's rule of 2026-12-16
@@ -1184,9 +1341,12 @@ choice made each other way the pull request names. The three rows of a parameter
 repeated and folding hold those cases of `media-range` and `accept` as well, counted as those rows
 count: where the verdict or the value accepted changes, and not where the reason or the index alone
 does. The last row, of two ranges alike, is this README's. A case of `choice-accept-length` or
-`choice-accept-text` rests on its family's choice and on no row, with three exceptions:
-`choice-accept-length`'s ranges are read alone, and `choice-accept-length.default.9`,
-`choice-accept-text.spelling.40` and `choice-accept-text.spelling.41` hold ranges alike.
+`choice-accept-text` rests on its family's choice and on no row, with three exceptions: the ranges
+of both are read or written alone, and `choice-accept-length.default.9`,
+`choice-accept-text.spelling.40` and `choice-accept-text.spelling.41` hold ranges alike. No row
+lists a case for its `written`: every `written` of `media-range` and `accept` rests on choice 13, as
+every `accepted` of `accept-text` does, and every `written` of `media-type` on its canonical text
+(`media-type`). A `value` case rests on no row: a choice of a read moves no write of a value.
 
 | Choice | Made by | Cases |
 |---|---|---|
@@ -1218,6 +1378,7 @@ python3 conformance/tools/check.py              # the contract, the formats, thi
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR  # a copy with wrong answers
 python3 conformance/tools/ltr8cases.py plant --kind layout --out DIR  # a copy with breaches
+python3 conformance/tools/ltr8cases.py plant --kind write --out DIR   # a copy with faults of writes
 ruff check conformance/tools           # the lint, by tools/ruff.toml; it needs ruff
 ruff format --check conformance/tools  # the layout, by the same
 ```
