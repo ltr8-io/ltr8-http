@@ -149,7 +149,7 @@ class Grammar:
         m = (self.media_type if media_type else self.range).fullmatch(text)
         if not m:
             return None
-        fold = str.lower if folded else str
+        fold = fields.lower if folded else str
         type_, subtype = m[1].split("/", 1)
         steps, rest, at = [], m[2], 0
         while at < len(rest):
@@ -157,7 +157,7 @@ class Grammar:
             at = s.end()
             if s[1] is not None:
                 steps.append((s[1], s[2]))
-        qs = [] if media_type else [i for i, (n, _) in enumerate(steps) if n.lower() == "q"]
+        qs = [] if media_type else [i for i, (n, _) in enumerate(steps) if fields.lower(n) == "q"]
         if weight == "last":
             qs = [i for i in qs if i == len(steps) - 1]
         if len(qs) > 1 and weight in ("anywhere", "unquoted"):
@@ -167,10 +167,10 @@ class Grammar:
         for i, (name, value) in enumerate(steps):
             if i in qs:
                 continue
-            if name.lower() in {n.lower() for n in parameters} and not repeated:
+            if fields.lower(name) in {fields.lower(n) for n in parameters} and not repeated:
                 return None
             read = unquote(value)
-            parameters[fold(name)] = fold(read) if name.lower() == "charset" else read
+            parameters[fold(name)] = fold(read) if fields.lower(name) == "charset" else read
         out = {"type": fold(type_), "subtype": fold(subtype), "parameters": parameters}
         if media_type:
             return out
@@ -268,7 +268,9 @@ def derive_weight(
     for at, r in enumerate(ranges):
         if r["type"] not in ("*", media["type"]) or r["subtype"] not in ("*", media["subtype"]):
             continue
-        same = (lambda a, b: a.lower() == b.lower()) if caseless else (lambda a, b: a == b)
+        same = (
+            (lambda a, b: fields.lower(a) == fields.lower(b)) if caseless else (lambda a, b: a == b)
+        )
         if any(k not in held or not same(held[k], v) for k, v in r["parameters"].items()):
             continue
         if exact and len(held) != len(r["parameters"]):
@@ -431,7 +433,7 @@ def scan_range(
             i += 1
         if i in (name_start, hi) or s[i] != "=":
             return ("refused", "PARAMETER_NAME", i)
-        name = s[name_start:i].lower()
+        name = fields.lower(s[name_start:i])
         i += 1
         value_start = i
         if i < hi and s[i] == '"':
@@ -470,8 +472,8 @@ def scan_range(
             continue
         if name in parameters:
             return ("refused", "DUPLICATE_PARAMETER", name_start)
-        parameters[name] = value.lower() if name == "charset" else value
-    out = {"type": s[lo:slash].lower(), "subtype": s[slash + 1 : sub_end].lower()}
+        parameters[name] = fields.lower(value) if name == "charset" else value
+    out = {"type": fields.lower(s[lo:slash]), "subtype": fields.lower(s[slash + 1 : sub_end])}
     if media_type:
         return ("accepted", {**out, "parameters": parameters})
     if weight == "last" and qs:
@@ -565,6 +567,34 @@ def canonical(ranges: list[dict]) -> str:
     return ", ".join(out)
 
 
+def written_of(fmt: str, value) -> str:
+    """The text the format writes for a value read, the canonical text, read back to the same value
+    by the grammar and by the scan."""
+    written = canonical([value] if fmt == RANGE else value)
+    again = derive(fmt, written)
+    scanned_again = scanned(fmt, written)
+    if again != value or scanned_again != ("accepted", value):
+        raise SystemExit(f"{fmt}: the canonical text {written!r} reads to another value")
+    return written
+
+
+def written_length(fmt: str, value) -> int:
+    """The code points of the canonical text of a value, summed over its parts: each range's type,
+    ``/`` and subtype, each parameter's ``;``, name, ``=`` and value as the field grammar's writer
+    spells it, and its weight's ``;q=`` and digits where it is not 1; and ``, `` between two
+    ranges."""
+    ranges = [value] if fmt == RANGE else value
+    total = 2 * max(len(ranges) - 1, 0)
+    for r in ranges:
+        total += len(r["type"]) + 1 + len(r["subtype"])
+        for name, v in r["parameters"].items():
+            total += 2 + len(name) + len(fields.STRICT.derive(fields.WRITER, v))
+        if r["weight"] != 1000:
+            thousandths = str(r["weight"]).zfill(3)
+            total += 4 + (len(thousandths.rstrip("0")) + 1 if r["weight"] % 1000 else 0)
+    return total
+
+
 # The options, as the README states them.
 
 
@@ -640,11 +670,13 @@ class Writer:
                 )
             broken = length_refusal(options, len(text))
             if broken:
-                case["refused"] = {"constraint": broken}
+                # Code points, a lone surrogate one.
+                case["refused"] = {"constraint": broken, "count": len(text)}
             elif derived is None:
                 case["refused"] = {"reason": scanned[1], "index": scanned[2]}
             else:
                 case["accepted"] = derived
+                case["written"] = written_of(fmt, derived)
         self.append(family, case)
 
     def weight(self, family: str, group: str, accept: str, media_type: str) -> None:
@@ -665,6 +697,36 @@ class Writer:
         case = {"id": self.next_id(family, group), "format": WEIGHT, "value": value}
         self.append(family, {**case, "written": str(derived)})
 
+    def write(self, family: str, group: str, fmt: str, text: str, options: dict | None = None):
+        """A ``value`` case of ``fmt``: the value ``text`` reads to, a range or an Accept, written
+        by the format made with ``options``, or refused for a length. The text written is the
+        canonical text, read back to the value by the grammar and the scan, and its length is
+        counted twice: as its code points, and summed over the value's parts as the field
+        grammar's writer spells each parameter's value."""
+        options = options or {}
+        if not builds(options):
+            raise SystemExit(f"{options}: a value written under options that make no parser")
+        value = derive(fmt, text)
+        if value is None:
+            raise SystemExit(f"{fmt} {text!r}: no value to write")
+        written = written_of(fmt, value)
+        if len(written) != written_length(fmt, value):
+            raise SystemExit(
+                f"{fmt} {text!r}: written in {len(written)} code points, summed otherwise"
+            )
+        broken = length_refusal(options, written_length(fmt, value))
+        if (options or broken) and family != LENGTH_FAMILY:
+            raise SystemExit(f"{fmt} {text[:40]!r}: options or a length beyond the default")
+        case = {"id": self.next_id(family, group), "format": fmt}
+        if options:
+            case["options"] = options
+        case["value"] = value
+        if broken:
+            case["refused"] = {"constraint": broken, "count": len(written)}
+        else:
+            case["written"] = written
+        self.append(family, case)
+
     def refused(self, family: str, group: str, fmt: str, options: dict) -> None:
         if builds(options):
             raise SystemExit(f"{options}: options that make a parser")
@@ -674,7 +736,10 @@ class Writer:
 
 # The rows a case of a choice- family may rest on beside its family's: the length family's ranges
 # are read alone, and some of its fields and of the canonical texts hold ranges alike.
-ALSO = {LENGTH_FAMILY: {"range-alone", "repeated-range"}, TEXT_FAMILY: {"repeated-range"}}
+ALSO = {
+    LENGTH_FAMILY: {"range-alone", "repeated-range"},
+    TEXT_FAMILY: {"range-alone", "repeated-range"},
+}
 
 
 def families() -> list[lc.Family]:
@@ -1539,12 +1604,12 @@ def weighed(w: Writer) -> None:
             w.weight(f, "shape", f"{shape};q=0.5", m)
     # Parameters in every order and case, in the range and in the media type.
     for names in itertools.permutations(["a=1", "b=2"]):
-        for spell in (str.lower, str.upper):
+        for spell in (fields.lower, fields.upper):
             range_ = "text/plain;" + ";".join(map(spell, names))
             media = [
                 "text/plain;" + ";".join(map(s, m))
                 for m in itertools.permutations(["a=1", "b=2"])
-                for s in (str.lower, str.upper)
+                for s in (fields.lower, fields.upper)
             ]
             for m in [*media, "text/plain;b=2;a=1;c=3", "text/plain;A=1"]:
                 w.weight(f, "order", f"{range_};q=0.5, */*;q=0.1", m)
@@ -1619,7 +1684,9 @@ def length_limit(w: Writer) -> None:
         f,
         "Accept fields and media ranges at the length limit and past it in code points, by default,"
         " set lower, set higher and to its upper bound, and below and at a least length, in ASCII"
-        " and beyond it; and lengths that admit nothing.",
+        " and beyond it; lengths that admit nothing; values written under the same lengths, a"
+        " weight and the joins counted; and values read whose canonical text a length the read"
+        " kept refuses.",
     )
     for fmt in (ACCEPT, RANGE):
         for n in (MAX_LENGTH, MAX_LENGTH + 1):
@@ -1676,6 +1743,79 @@ def length_limit(w: Writer) -> None:
             {"min_length": UPPER + 1, "max_length": UPPER + 1},
         ]:
             w.refused(f, "refused", fmt, options)
+    # A write is held to the lengths a read is: the text it would write, its weights and the
+    # ", " between its ranges counted, refused with that count.
+    for fmt in (ACCEPT, RANGE):
+        for n in (MAX_LENGTH, MAX_LENGTH + 1):
+            for text in written_texts(fmt, n):
+                w.write(f, "write-default", fmt, text)
+        for n in (UPPER, UPPER + 1):
+            for text in written_texts(fmt, n):
+                w.write(f, "write-upper-bound", fmt, text, {"max_length": UPPER})
+        for n in (UPPER - 1, UPPER):
+            w.write(
+                f, "write-upper-bound", fmt, points(n), {"min_length": UPPER, "max_length": UPPER}
+            )
+        for n in (12, 13, 14):
+            for text in written_texts(fmt, n):
+                w.write(f, "write-set", fmt, text, {"min_length": 13, "max_length": 13})
+        for options, n in [
+            ({"min_length": 13}, 12),
+            ({"min_length": 13}, 13),
+            ({"max_length": 13}, 13),
+            ({"max_length": 13}, 14),
+            ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1),
+            ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 2),
+            ({"min_length": MAX_LENGTH}, MAX_LENGTH - 1),
+            ({"min_length": MAX_LENGTH}, MAX_LENGTH),
+        ]:
+            for text in written_texts(fmt, n)[:2]:
+                w.write(f, "write-set", fmt, text, options)
+        # A weight is counted as it is written: ;q= and its fewest digits, and nothing where it is
+        # 1; between two ranges, ", ".
+        texts = ["*/*", "a/b;q=0.5", "a/b;q=0", "a/b;q=0.001", "a/b;q=1", "a/b;q=0.120"]
+        if fmt == ACCEPT:
+            texts += ["a/b,c/d", "a/b,c/d;q=0.5", ""]
+        for text in texts:
+            n = len(written_of(fmt, derive(fmt, text)))
+            for options in [
+                {"max_length": max(n, 1)},
+                {"max_length": n - 1},
+                {"min_length": n + 1},
+            ]:
+                if builds(options):
+                    w.write(f, "write-shortest", fmt, text, options)
+        # A value read is written in its canonical text, which may be shorter than the text read, or
+        # of an Accept longer, by the ", " between its ranges: a length the read keeps refuses the
+        # write, the contract's spelling out of bounds.
+        spellings = [
+            ("a/b;q=0.500", "min_length", (9, 10, 11)),
+            ("a/b ; q=1", "min_length", (3, 4)),
+        ]
+        if fmt == ACCEPT:
+            spellings += [
+                ("a/b,c/d", "max_length", (7, 8)),
+                ("a/b;q=0.500,c/d", "min_length", (14, 15)),
+            ]
+        for text, option, figures in spellings:
+            for n in figures:
+                w.add(f, "spelling", fmt, text, {option: n})
+
+
+def written_texts(fmt: str, n: int) -> list[str]:
+    """Texts whose values are written in ``n`` code points: a range with a long value, and one of a
+    weight; of an Accept, besides, ranges of five code points each, ", " between them, and a
+    weighted range last."""
+    weighted = "a/b;c=" + "d" * (n - 12) if n > 12 else "a/" + "b" * (n - 8)
+    out = [points(n), weighted + ";q=0.5"]
+    if fmt == ACCEPT:
+        ranges = (n - 9) // 5
+        out.append("a/b, " * ranges + "c/" + "d" * (n - 8 - 5 * ranges) + ";q=0.5")
+    for text in out:
+        written = derive(fmt, text)
+        if written is None or len(written_of(fmt, written)) != n:
+            raise SystemExit(f"{fmt} {text[:40]!r}: not written in {n} code points")
+    return out
 
 
 def canonical_text(w: Writer) -> None:
@@ -1684,7 +1824,7 @@ def canonical_text(w: Writer) -> None:
         f,
         "Spellings of one Accept written as the one canonical text: each range as a media type is"
         " written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges"
-        " joined by ', '.",
+        " joined by ', '; and ranges and fields written from a value.",
     )
     for text in [
         "TEXT/HTML",
@@ -1730,6 +1870,15 @@ def canonical_text(w: Writer) -> None:
         "a/b;q=0.5, a/b;q=0.5",
     ]:
         w.add(f, "spelling", TEXT, text)
+    # Values written, each with no option: a range alone and an Accept of its ranges, the weight in
+    # the fewest digits, and nothing where it is 1.
+    for text in ["*/*", "text/*;q=0.5", "a/b;q=0", "a/b;q=0.001", "a/b;q=0.01", "a/b;q=0.1",
+                 "a/b;q=0.12", "a/b;q=0.123", "a/b;q=0.999", "a/b;q=1", "text/html;level=1;q=0.3",
+                 'a/b;c="d e";q=0.7', 'a/b;c="\\"";d=e', "a/b;charset=utf-8;q=0.25"]:  # fmt: skip
+        w.write(f, "value", RANGE, text)
+    for text in ["", "a/b", "a/b, c/d;q=0.5, */*;q=0.1", "a/b, a/b", "text/*;q=0, */*;q=0.001",
+                 TABLE_5]:  # fmt: skip
+        w.write(f, "value", ACCEPT, text)
 
 
 def sampled(w: Writer) -> None:
@@ -2005,10 +2154,10 @@ def coverage(found: list[lc.Family]) -> None:
                 gaps.append(f"accept: {a} before {b}, refused for {a}")
     # A range's parameters in every order and case, against a media type's in every order and case.
     for names in itertools.permutations(["a=1", "b=2"]):
-        for spell in (str.lower, str.upper):
+        for spell in (fields.lower, fields.upper):
             range_ = "text/plain;" + ";".join(map(spell, names)) + ";q=0.5, */*;q=0.1"
             for media in itertools.permutations(["a=1", "b=2"]):
-                for spell_media in (str.lower, str.upper):
+                for spell_media in (fields.lower, fields.upper):
                     if (range_, "text/plain;" + ";".join(map(spell_media, media))) not in weighed:
                         gaps.append(f"accept-weight: {range_!r} of {media}")
     # An element of a list after a character beyond the Basic Multilingual Plane.
@@ -2060,6 +2209,7 @@ def length_gaps(found: list[lc.Family]) -> list[str]:
     one past it, by default, at the upper bound, set lower and set as a least length; a length
     counted in code points beyond U+FFFF; and each way options make no parser."""
     asked: dict[str, set] = {fmt: set() for fmt in READS}
+    wrote: dict[str, set] = {fmt: set() for fmt in READS}
     refused: dict[str, list[dict]] = {fmt: [] for fmt in READS}
     for family in found:
         if family.name != LENGTH_FAMILY:
@@ -2068,6 +2218,12 @@ def length_gaps(found: list[lc.Family]) -> list[str]:
             fmt, options = case["format"], case.get("options", {})
             if case.get("refused") == {"options": True}:
                 refused[fmt].append(options)
+                continue
+            if "value" in case:
+                written = case.get("written", "")
+                n = case["refused"]["count"] if "refused" in case else len(written)
+                weighted = any(r["weight"] != 1000 for r in ranges_of(fmt, case["value"]))
+                wrote[fmt].add((tuple(sorted(options.items())), n, "refused" in case, weighted))
                 continue
             cps = lc.code_points(case["input"])
             broken = case.get("refused", {}).get("constraint")
@@ -2107,7 +2263,29 @@ def length_gaps(found: list[lc.Family]) -> list[str]:
         for way, test in ways.items():
             if not any(test(o) for o in refused[fmt]):
                 gaps.append(f"{fmt}: options refused for {way}")
+        # A write: each bound at its figure and one past it, of a weighted range among them.
+        for options, n, past in [
+            ({}, MAX_LENGTH, MAX_LENGTH + 1),
+            ({"max_length": UPPER}, UPPER, UPPER + 1),
+            ({"min_length": 13, "max_length": 13}, 13, 14),
+            ({"min_length": 13, "max_length": 13}, 13, 12),
+            ({"min_length": 13}, 13, 12),
+            ({"max_length": 13}, 13, 14),
+        ]:
+            key = tuple(sorted(options.items()))
+            for weighted in (False, True):
+                if (key, n, False, weighted) not in wrote[fmt] or (
+                    key,
+                    past,
+                    True,
+                    weighted,
+                ) not in wrote[fmt]:
+                    gaps.append(f"{fmt}: a write at {n} and at {past}, {options}, {weighted}")
     return gaps
+
+
+def ranges_of(fmt: str, value) -> list[dict]:
+    return [value] if fmt == RANGE else value
 
 
 def places(fmt: str, c: str) -> list[str]:

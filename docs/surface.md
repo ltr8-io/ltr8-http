@@ -4,9 +4,19 @@ A port is the same questions in its language's idiom. This is the map: a questio
 column is asked of every port, under the name its row gives. A name a port adds or changes is
 added or changed here in the same change. An empty cell says the port has no such entry point.
 
+The entry points are those the case format names, so that a port's reader asks each case through
+every one its port has. Its writes are among them: a write of a value through each write of the
+format made with a case's options, the write of a text and the write by parts where the port has
+them, and the check of a write. A refused write is held to its constraint and its count, or to the
+writer's reason ([`../conformance/cases/README.md`](../conformance/cases/README.md), A value
+written).
+
 The names are those of 1.0.0, which every port has released, but for the field grammar's and
-`Accept`'s, which no port has released. What goes with the names of the Python, the Go and the
-Rust is below, under Beside the names.
+`Accept`'s, which no port has released. The Java's `main`, not released, holds formats in place of
+its parser since ltr8-io/ltr8-http-java#29: their names are under A format, and the rows below
+that name the Java's `main` say what became of each. The other four ports' formats are to come,
+and their `main` holds their 1.0.0 names, with no write under options. What goes with the names of
+the Python, the Go and the Rust is below, under Beside the names.
 
 Before a port's first version its names are free; after it, a rename is a major version.
 
@@ -26,17 +36,51 @@ Before a port's first version its names are free; after it, a rename is a major 
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| A read that raises a refusal | `MediaType.parse(text)`, `parser.parse(text)` | `parseMediaType(text)`, `parser.parse(text)` | `MediaType.parse(text)`, `parser.parse(text)` | `ParseMediaType(text)`, `parser.Parse(text)`, and an `error` | `MediaType::parse(text)`, `parser.parse(text)`, a `Result`, and `FromStr` |
-| A read that answers nothing where it refuses | `MediaType.tryParse(text)`, `parser.tryParse(text)` → `Optional<T>` | `tryParseMediaType(text)`, `parser.tryParse(text)` → `undefined` | `MediaType.try_parse(text)`, `parser.try_parse(text)`, which answer `None` | | `.ok()` of the `Result`, the language's |
-| A read that answers whether the text is one | `MediaType.isValid(text)`, `parser.isValid(text)` | `isValidMediaType(text)`, `parser.isValid(text)` | `MediaType.is_valid(text)`, `parser.is_valid(text)` | `ValidMediaType(text)`, `parser.Valid(text)` | `MediaType::is_valid(text)`, `parser.is_valid(text)` |
+| A read that raises a refusal | `MediaType.parse(text)`, `parser.parse(text)`. On the Java's `main`, not released, removed, and in its place `format.readMediaType(text)` (A format) | `parseMediaType(text)`, `parser.parse(text)` | `MediaType.parse(text)`, `parser.parse(text)` | `ParseMediaType(text)`, `parser.Parse(text)`, and an `error` | `MediaType::parse(text)`, `parser.parse(text)`, a `Result`, and `FromStr` |
+| A read that answers nothing where it refuses | `MediaType.tryParse(text)`, `parser.tryParse(text)` → `Optional<T>`. On the Java's `main`, not released, removed, and in its place `format.tryReadMediaType(text)` | `tryParseMediaType(text)`, `parser.tryParse(text)` → `undefined` | `MediaType.try_parse(text)`, `parser.try_parse(text)`, which answer `None` | | `.ok()` of the `Result`, the language's |
+| A read that answers whether the text is one | `MediaType.isValid(text)`, `parser.isValid(text)`. On the Java's `main`, not released, removed, and in its place `format.isValid(text)` | `isValidMediaType(text)`, `parser.isValid(text)` | `MediaType.is_valid(text)`, `parser.is_valid(text)` | `ValidMediaType(text)`, `parser.Valid(text)` | `MediaType::is_valid(text)`, `parser.is_valid(text)` |
 | A read of octets | | | | `ParseMediaType(string(octets))`: a `string` holds any octets | `parse(octets)`, the same read |
-| A read of a range of a larger text | `parser.parse(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, answered without raising | a parser built with `MediaType.parser()…reading(value, refusal)`, a `MediaTypeRefusal` | `mediaTypeRefusal(text)`, `parser.refusal(text)`, frozen data or `undefined` | | the `error` of every read | the `Err` of every read |
-| The refusal that raises as `parse` does | `MediaTypeRefusal.throwing()` | | | | |
-| The value a read makes, the caller's own | `MediaTypeValue`, given the text and where its parts stand, and given to `Builder.reading` | | | | |
-| A value that is one of a fixed set of media types where it equals one | `HeldMediaTypes.holding(...)`, `HeldMediaTypes.COMMON`; `mediaTypes()`, `parse(text)`, `parse(text, from, to)`, `of` | | | | |
-| The write: the canonical text | `toString()` | `mediaTypeText(mediaType)` | `str(media_type)` | `mediaType.String()` | `Display`, `media_type.to_string()` |
+| A read of a range of a larger text | `parser.parse(text, from, to)`. On the Java's `main`, not released, removed, and in its place each read of a format, of `(text, from, to)` | | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
+| Why and where a text is refused, answered without raising | a parser built with `MediaType.parser()…reading(value, refusal)`, a `MediaTypeRefusal`. On the Java's `main`, not released, `MediaTypeRefusal` is removed: a format built with a `ReadRefusal` and a `WriteRefusal` (A format) | `mediaTypeRefusal(text)`, `parser.refusal(text)`, frozen data or `undefined` | | the `error` of every read | the `Err` of every read |
+| The refusal that raises as `parse` does | `MediaTypeRefusal.throwing()`. On the Java's `main`, not released, removed, and in its place `MediaTypeFormat.ReadRefusal.throwing()` and `WriteRefusal.throwing()` | | | | |
+| The value a read makes, the caller's own | `MediaTypeValue`, given the text and where its parts stand, and given to `Builder.reading`. On the Java's `main`, not released, given at the read, to `format.readValue(text, value)` | | | | |
+| A value that is one of a fixed set of media types where it equals one | `HeldMediaTypes.holding(...)`, `HeldMediaTypes.COMMON`; `mediaTypes()`, `parse(text)`, `parse(text, from, to)`, `of`. On the Java's `main`, not released, kept, a `MediaTypeValue` given to `readValue` | | | | |
+| The write: the canonical text | `toString()`. On the Java's `main`, not released, kept, and `format.write(sink, mediaType)`, held to the format's options (A format) | `mediaTypeText(mediaType)` | `str(media_type)` | `mediaType.String()` | `Display`, `media_type.to_string()` |
 | The media type as text to an encoder, and read from text by a decoder | | | | `mediaType.MarshalText()`, which refuses the zero `MediaType`; `mediaType.UnmarshalText(text)`, which reads as `ParseMediaType` does, to the default length | |
+
+## A format
+
+A format reads and writes one type under one set of options. The Java's `main` has two, not
+released, in place of its parser (ltr8-io/ltr8-http-java#29): `MediaTypeFormat`, of `media-type`,
+and `AcceptFormat`, of `media-range` and `accept`. The TypeScript's, the Python's, the Go's and the
+Rust's are to come, under names the hub sets with them: their columns are empty until then, and
+each keeps its parser of 1.0.0 meanwhile.
+
+| Question | Java's `main`, not released | TypeScript | Python | Go | Rust |
+| --- | --- | --- | --- | --- | --- |
+| A format made from options | `MediaTypeFormat.builder().minLength(n).maxLength(n).allowParameters(b).types(names).suffixes(names).readRefusal(r).writeRefusal(w).build()` → `MediaTypeFormat`; `AcceptFormat.builder().minLength(n).maxLength(n).readRefusal(r).writeRefusal(w).build()` → `AcceptFormat`; `STANDARD` of each, the format of no option | to come | to come | to come | to come |
+| Options that admit nothing make no format | `IllegalArgumentException` from `build()` | | | | |
+| What it was made of | `minLength()` and `maxLength()`, a `long` each; of a media type `allowParameters()`, `types()` and `suffixes()`, an `Optional` of the list, empty where unset | | | | |
+| `media-type`: a read | `readMediaType`, `readValue` with a `MediaTypeValue<T>`, `readString`, the text as given; each of a `CharSequence` or a range of one | | | | |
+| `media-range` and `accept`: a read | `readMediaRange`, `readAccept`, and `readString`, the field as given; each of a `CharSequence` or a range of one | | | | |
+| The same, or nothing where it is refused | `tryRead` beside each read → an `Optional` | | | | |
+| Whether a text is of the format | `isValid`, and `AcceptFormat.isValidMediaRange`, each of a text or a range | | | | |
+| `media-type`: the write of a value, the canonical text, under the options | `write(StringBuilder, MediaType)` | | | | |
+| `media-type`: the write by parts, of the parts a read of a text finds | `write(StringBuilder, text, from, to, slash, subtypeEnd)`; parts a read would not find are an `IllegalArgumentException`, the caller's fault, after the length is judged | | | | |
+| `media-range` and `accept`: the write of a value, the canonical text, under the lengths | `write(StringBuilder, MediaRange)`, `write(StringBuilder, Accept)` | | | | |
+| A text written as given, where the read admits it | `write(StringBuilder, String)`: of a media type by `MediaTypeFormat`, and of a field by `AcceptFormat` | | | | |
+| Whether a write would succeed | `isWritable` of each write's arguments | | | | |
+| A value made for a write | `MediaType.of(text, from, to, slash, subtypeEnd)`, which judges the parts again and holds the text to no length; a `MediaRange` and an `Accept` are made by a read alone, of a format whose `maxLength` is 8,192 at most, so no public read makes a value whose canonical text is longer, as `choice-accept-length.write-upper-bound.11` and `.12` are, 8,193 code points; the Java's reader, in the package `io.ltr8.http`, makes them by the package-private `MediaRange.read(text, from, to, into)` and `new Accept(List)` | | | | |
+| A refused read or write, as the caller's exception | `ReadRefusal`, `syntax`, `length` and, of a media type, `constraint`, each handed the text read and the format, `length` the count and the bound; `WriteRefusal`, `syntax` of a `String` or of parts, handed the text, `length`, handed the format, the constraint, the count and the bound and no text, and, of a media type, `constraint`, handed the text the write would have written; `throwing()` of each, the library's own | | | | |
+| The refusal of a write for a length or an option | `MediaTypeConstraintException` and `AcceptConstraintException`, as a read's: `constraint()` and `bound()`, a `long`; no `count()` yet | | | | |
+
+A write is refused where the format's read would refuse the text it would write: for a length,
+with the code points of that text as its count, and then, of a media type, for `allow_parameters`,
+`types` or `suffixes`. A value has a text in every format, so no write of a value has a syntax
+refusal, and only `token-or-quoted-string` has a writer's reason. A refused write leaves its sink as
+it was. The Java's own exceptions carry no count yet, where the family's rule is that every
+library's own refusal for a length carries one: they gain `count()` in the pull request that moves
+its reader to version 3 (`differences.md`, Capability declarations).
 
 ## The restricted-name format
 
@@ -48,14 +92,14 @@ Before a port's first version its names are free; after it, a rename is a major 
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| The making of a parser from options | `MediaType.parser()` … `reading(value, refusal)` … `build()` → `MediaTypeParser<T>` | `mediaTypeParser(options)` | `MediaTypeParser(max_length=..., types=...)`, each by keyword | `NewMediaTypeParser(MediaTypeParserOptions{Types: ...})`, and an `error` | `MediaTypeParser::builder()`, a `MediaTypeParserBuilder`, then the setters below and `.build()`, a `Result` |
-| The greatest length of a text, in code points, 1,024 unless it is set and 8,192 at most | `Builder.maxLength` | `maxLength` of `MediaTypeParserOptions` | `max_length` | `MaxLength` | `max_length(n)` |
-| The least length of a text, in the same code points | `Builder.minLength` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
-| The options on the media type | `Builder.allowParameters`, `types`, `suffixes` | `allowParameters`, `types`, `suffixes` | `allow_parameters`, `types`, `suffixes` | `AllowParameters`, `Types`, `Suffixes` | `allow_parameters(b)`, `types(names)`, `suffixes(names)`, each list a `&[&str]` |
-| The options as the parser holds them | `minLength()`, `maxLength()`, `allowParameters()`, `types()`, `suffixes()` | `parser.options`, a `ResolvedMediaTypeParserOptions` | `parser.min_length` and the four others, as the parser holds them: each unset one at its value, and the names in lower case, without a repeat, in ascending order | | |
-| The parser with no option set | `MediaTypeParser.ANY`, a `MediaTypeParser<MediaType>` | `mediaTypeParser()`, the parser behind `parseMediaType` | `MediaTypeParser()` | `MediaTypeParser{}`, the zero value, which `NewMediaTypeParser` makes of no option | `MediaTypeParser::ANY` |
-| The judgement of a value by the options | `parser.violation(mediaType)` → `Optional<Constraint>` | `parser.violation(mediaType)` → the constraint or `undefined` | `parser.violation(media_type)`, a string or `None` | `parser.Violation(mediaType)`, a `MediaTypeConstraint` and whether there is one | `parser.violation(&media_type)`, an `Option<Constraint>` |
-| Options no parser is made with | `build()` throws `IllegalArgumentException` | `mediaTypeParser` throws `RangeError` | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewMediaTypeParser` | `BuildError` from `build()` |
+| The making of a parser from options | `MediaType.parser()` … `reading(value, refusal)` … `build()` → `MediaTypeParser<T>`. On the Java's `main`, not released, removed, and in its place `MediaTypeFormat.builder()` … `build()` → `MediaTypeFormat` (A format) | `mediaTypeParser(options)` | `MediaTypeParser(max_length=..., types=...)`, each by keyword | `NewMediaTypeParser(MediaTypeParserOptions{Types: ...})`, and an `error` | `MediaTypeParser::builder()`, a `MediaTypeParserBuilder`, then the setters below and `.build()`, a `Result` |
+| The greatest length of a text, in code points, 1,024 unless it is set and 8,192 at most | `Builder.maxLength`. On the Java's `main`, not released, `MediaTypeFormat.Builder.maxLength`, of a `long` | `maxLength` of `MediaTypeParserOptions` | `max_length` | `MaxLength` | `max_length(n)` |
+| The least length of a text, in the same code points | `Builder.minLength`. On the Java's `main`, not released, `MediaTypeFormat.Builder.minLength`, of a `long` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
+| The options on the media type | `Builder.allowParameters`, `types`, `suffixes`. On the Java's `main`, not released, of `MediaTypeFormat.Builder` | `allowParameters`, `types`, `suffixes` | `allow_parameters`, `types`, `suffixes` | `AllowParameters`, `Types`, `Suffixes` | `allow_parameters(b)`, `types(names)`, `suffixes(names)`, each list a `&[&str]` |
+| The options as the parser holds them | `minLength()`, `maxLength()`, `allowParameters()`, `types()`, `suffixes()`. On the Java's `main`, not released, a format's: `minLength()` and `maxLength()` a `long`, `types()` and `suffixes()` an `Optional` of the list, empty where unset | `parser.options`, a `ResolvedMediaTypeParserOptions` | `parser.min_length` and the four others, as the parser holds them: each unset one at its value, and the names in lower case, without a repeat, in ascending order | | |
+| The parser with no option set | `MediaTypeParser.ANY`, a `MediaTypeParser<MediaType>`. On the Java's `main`, not released, removed, and in its place `MediaTypeFormat.STANDARD` | `mediaTypeParser()`, the parser behind `parseMediaType` | `MediaTypeParser()` | `MediaTypeParser{}`, the zero value, which `NewMediaTypeParser` makes of no option | `MediaTypeParser::ANY` |
+| The judgement of a value by the options | `parser.violation(mediaType)` → `Optional<Constraint>`. On the Java's `main`, not released, removed, and a format has none: `isWritable(mediaType)` says whether a write would succeed, and a refused write names the constraint | `parser.violation(mediaType)` → the constraint or `undefined` | `parser.violation(media_type)`, a string or `None` | `parser.Violation(mediaType)`, a `MediaTypeConstraint` and whether there is one | `parser.violation(&media_type)`, an `Option<Constraint>` |
+| Options no parser is made with | `build()` throws `IllegalArgumentException`. On the Java's `main`, not released, the same, from `MediaTypeFormat.Builder.build()` | `mediaTypeParser` throws `RangeError` | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewMediaTypeParser` | `BuildError` from `build()` |
 | Every way options admit nothing, as data | | `mediaTypeOptionViolations(options)`, each a `MediaTypeOptionViolation`: `rule`, a `MediaTypeOptionRule`, `option`, a `MediaTypeOption`, and `message` | | | |
 
 ## A refusal
@@ -69,9 +113,9 @@ Before a port's first version its names are free; after it, a rename is a major 
 | What is wrong, in words | `detail()`; `MediaTypeSyntaxException.detail(text, from, to, reason, index)` of a refusal's arguments | `error.detail`, and `detail` of a refusal | the error's message | the error's message | the error's message |
 | A media type the options refuse, or a text of a length they refuse | `MediaTypeConstraintException` | `MediaTypeConstraintError`, a `RangeError` | `MediaTypeConstraintError` | `*MediaTypeConstraintError` | `MediaTypeParserError::Constraint` |
 | Every refusal of a parse | `MediaTypeParserException`, sealed and abstract, an `IllegalArgumentException`: a `MediaTypeSyntaxException` or a `MediaTypeConstraintException`, and no other; a `switch` over it needs no default | `MediaTypeParserError`, the type `MediaTypeSyntaxError \| MediaTypeConstraintError`, and `isMediaTypeParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `MediaTypeParserError`, a `ValueError`: a `MediaTypeSyntaxError` or a `MediaTypeConstraintError`, and no other | `MediaTypeParserError`, an interface that `*MediaTypeSyntaxError` and `*MediaTypeConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `MediaTypeParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
-| Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES`; `bound()`, the figure a text's length was held to, or -1 where the constraint has none | `error.constraint`, a `MediaTypeConstraint`, the same names; `error.bound?`, a `number`: the figure a length was held to, absent for every other constraint | `error.constraint`, the same names, as strings, whose type is `Constraint`; `error.bound`, the figure a length was held to, an `int`, or `None` for every other constraint | `Constraint`, a `MediaTypeConstraint`, whose text is the field's name: `AllowParameters`; `Bound`, the figure a length was held to, or -1 for every other constraint | `constraint`, a `Constraint`: `AllowParameters`; `bound`, the figure a length was held to, an `Option<usize>`, `None` for every other constraint |
+| Which option or rule | `constraint()` → `Constraint`: `MIN_LENGTH`, `MAX_LENGTH`, `ALLOW_PARAMETERS`, `TYPES`, `SUFFIXES`; `bound()`, the figure a text's length was held to, or -1 where the constraint has none. On the Java's `main`, not released, `bound()` answers a `long`, and no `count()` is there yet | `error.constraint`, a `MediaTypeConstraint`, the same names; `error.bound?`, a `number`: the figure a length was held to, absent for every other constraint | `error.constraint`, the same names, as strings, whose type is `Constraint`; `error.bound`, the figure a length was held to, an `int`, or `None` for every other constraint | `Constraint`, a `MediaTypeConstraint`, whose text is the field's name: `AllowParameters`; `Bound`, the figure a length was held to, or -1 for every other constraint | `constraint`, a `Constraint`: `AllowParameters`; `bound`, the figure a length was held to, an `Option<usize>`, `None` for every other constraint |
 | The media type the options refused, or none where its length was refused | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(media_type)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.Violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(&media_type)` the option it breaks |
-| A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `length` and `constraint`, each required; `MediaTypeRefusal.of(syntax, length, constraint)` takes one function for each; `length` is handed the figure as `bound` | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal`; the constraint refusal has `bound?` too, and an `index?` is absent where a refusal names no place | | | |
+| A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `length` and `constraint`, each required; `MediaTypeRefusal.of(syntax, length, constraint)` takes one function for each; `length` is handed the figure as `bound`. On the Java's `main`, not released, `MediaTypeRefusal` is removed: the arguments of a format's `ReadRefusal` and `WriteRefusal`, whose `length` is handed the count and the bound (A format) | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal`; the constraint refusal has `bound?` too, and an `index?` is absent where a refusal names no place | | | |
 
 The reason, the index and the constraint are the same in every port, and the constraint is named
 as its option is, in the port's own casing. The message is each port's own. By the rule of every
@@ -93,7 +137,7 @@ field name and where a run of `tchar` ends, a `quoted-string` and the text it qu
 written as a token where it is one and quoted otherwise, and whether a text is a field value. Each
 row names the suite's format first.
 
-The Java's names are those of its pull request for the issue,
+The Java's names are those of its `main`, not released, from its pull request for the issue,
 [ltr8-io/ltr8-http-java#26](https://github.com/ltr8-io/ltr8-http-java/pull/26). A cell that says
 "to come" is a question the port is to answer under a name it has not given; an empty cell says, as
 elsewhere, that the port has no such entry point.
@@ -165,8 +209,9 @@ The questions that await a ruling:
 
 The reason and the index are the suite's, and the same in every port. The index counts code points
 in the suite and UTF-16 units in the Java (Differences, What a text is). The writer's refusal is
-held to the verdict alone: the suite states its reason and no index, and a port's own tests hold the
-index where its refusal has one (`conformance/cases/README.md`, `token-or-quoted-string`). By the
+held to its reason, `QUOTED_CHARACTER`, the README's one writer's reason: the suite states the
+reason and no index, and a port's own tests hold the index where its refusal has one
+(`conformance/cases/README.md`, `token-or-quoted-string`). By the
 rule of every ltr8 library a refusal holds nothing of the text.
 
 ## Accept
@@ -176,10 +221,11 @@ of their own (ltr8-io/ltr8-http#53): where each element of a list begins and end
 its weight read alone, a field's ranges in order, its canonical text, and the weight it gives a
 media type. Each row names the suite's format first.
 
-The Java's names are those of its pull request for the issue,
-[ltr8-io/ltr8-http-java#27](https://github.com/ltr8-io/ltr8-http-java/pull/27), which is not
-merged. A cell that says "to come" is a question the port is to answer under a name it has not
-given.
+The Java's pull request for the issue,
+[ltr8-io/ltr8-http-java#27](https://github.com/ltr8-io/ltr8-http-java/pull/27), was merged, and
+ltr8-io/ltr8-http-java#29 then put its reads in `AcceptFormat`: the rows below name the Java's
+`main`, not released, and the choices quote the pull request as it was written. A cell that says
+"to come" is a question the port is to answer under a name it has not given.
 
 **The ruling.** The owner said, on 2026-12-22: "agree on making the list rule public." It settles
 that RFC 9110 section 5.6.1's list rule is a public question, the suite's `list-elements`. It
@@ -276,7 +322,7 @@ What the suite marks of each choice (`conformance/cases/README.md`, The choices)
 
 | Choice | Where the suite holds it | Cases |
 | --- | --- | ---: |
-| 4, the bound | the family `choice-accept-length` | 120 |
+| 4, the bound | the family `choice-accept-length` | 249 |
 | 6, a `q` the weight wherever it stands | a row of the choices | 38 |
 | 7, `WEIGHT`'s index | a row of the choices: every case refused for `WEIGHT` | 1,965 |
 | 8, whitespace at either end of a field | a row of the choices | 276 |
@@ -284,7 +330,7 @@ What the suite marks of each choice (`conformance/cases/README.md`, The choices)
 | 10, matching and precedence | a row of the choices | 120 |
 | 11, a range's names | a row of the choices | 379 |
 | 12, the order of judging | a row of the choices: `NO_SLASH`'s index, the elements from the left, and the weight after every parameter | 844 |
-| 13, the canonical text | the family `choice-accept-text` | 41 |
+| 13, the canonical text | the family `choice-accept-text`, and every `written` of `media-range` and `accept` | 61 |
 | 16, a media range read alone | a row of the choices: every case of `media-range` outside the `choice-` families | 793 |
 | 17, the list rule's shape | a row of the choices: what a malformed list answers, and the `Accept` cases a quote opened only after `=` would answer otherwise | 506 |
 
@@ -296,19 +342,22 @@ type's rules.
 | --- | --- | --- | --- | --- | --- |
 | `list-elements`: where the next element of a list begins | `FieldGrammar.listElementStart(text, from, to)` | to come | to come | to come | to come |
 | `list-elements`: where the element that begins at an index ends | `FieldGrammar.listElementEnd(text, from, to)` | to come | to come | to come | to come |
-| `media-range`: a read that raises a refusal | `MediaRange.parse(text)`; `AcceptParser.parseRange(text)`, `parseRange(text, from, to)` → `MediaRange` | to come | to come | to come | to come |
-| `media-range`: a read that answers nothing where it refuses | `MediaRange.tryParse(text)`; `AcceptParser.tryParseRange(text)`, `tryParseRange(text, from, to)` → `Optional<MediaRange>` | to come | to come | to come | to come |
-| `media-range`: a read that answers whether | `MediaRange.isValid(text)`; `AcceptParser.isValidRange(text)` | to come | to come | to come | to come |
+| `media-range`: a read that raises a refusal | `format.readMediaRange(text)`, `readMediaRange(text, from, to)` → `MediaRange`, of an `AcceptFormat` | to come | to come | to come | to come |
+| `media-range`: a read that answers nothing where it refuses | `format.tryReadMediaRange(text)`, `tryReadMediaRange(text, from, to)` → `Optional<MediaRange>` | to come | to come | to come | to come |
+| `media-range`: a read that answers whether | `format.isValidMediaRange(text)`, `isValidMediaRange(text, from, to)` | to come | to come | to come | to come |
 | A range's type, subtype and parameters | `type()`, `subtype()`, `parameters()` → `Map<String, String>`, the weight not among them | to come | to come | to come | to come |
 | A range's weight, in thousandths | `weight()` → `int`, 0 to 1,000 | to come | to come | to come | to come |
-| `accept`: a read that raises a refusal | `Accept.parse(text)`; `AcceptParser.parse(text)`, `parse(text, from, to)` → `Accept` | to come | to come | to come | to come |
-| `accept`: a read that answers nothing where it refuses | `Accept.tryParse(text)`; `AcceptParser.tryParse(text)` → `Optional<Accept>` | to come | to come | to come | to come |
-| `accept`: a read that answers whether | `Accept.isValid(text)`; `AcceptParser.isValid(text)` | to come | to come | to come | to come |
+| `accept`: a read that raises a refusal | `format.readAccept(text)`, `readAccept(text, from, to)` → `Accept` | to come | to come | to come | to come |
+| `accept`: a read that answers nothing where it refuses | `format.tryReadAccept(text)`, `tryReadAccept(text, from, to)` → `Optional<Accept>` | to come | to come | to come | to come |
+| `accept`: a read that answers whether | `format.isValid(text)`, `isValid(text, from, to)` | to come | to come | to come | to come |
 | A field's ranges, in order | `ranges()` → `List<MediaRange>` | to come | to come | to come | to come |
 | `accept-text`: the canonical text | `Accept.toString()` | to come | to come | to come | to come |
+| `media-range` and `accept`: the write of a value, the canonical text, under the lengths | `format.write(sink, range)`, `format.write(sink, accept)`, into a `StringBuilder`; `MediaRange.toString()` | to come | to come | to come | to come |
+| `accept`: a field written as given, where the read admits it | `format.write(sink, text)`, of a `String` | to come | to come | to come | to come |
+| Whether a write would succeed | `format.isWritable(range)`, `isWritable(accept)`, `isWritable(text)` | to come | to come | to come | to come |
 | `accept-weight`: the weight a field gives a media type | `Accept.weight(mediaType)` → `int`, of a `MediaType` | to come | to come | to come | to come |
 | Whether a range matches a media type | `MediaRange.matches(mediaType)` | to come | to come | to come | to come |
-| `min_length`, `max_length` | `Accept.parser().minLength(n).maxLength(n).build()` → `AcceptParser`; `AcceptParser.ANY` is the parser of no option | to come | to come | to come | to come |
+| `min_length`, `max_length` | `AcceptFormat.builder().minLength(n).maxLength(n).build()` → `AcceptFormat`, each a `long`; `AcceptFormat.STANDARD` is the format of no option | to come | to come | to come | to come |
 | A read of a range of a larger text | each `(text, from, to)` above; an index counts from the whole text's start | to come | to come | to come | to come |
 
 The suite asks no question of `MediaRange.matches`, `equals` or `hashCode`: `accept-weight` holds
@@ -321,8 +370,8 @@ matching through the weight.
 | A text that is no range or no field, or whose length the options refuse | `AcceptParserException`, sealed, an `IllegalArgumentException`, of two kinds | to come | to come | to come | to come |
 | A text that is no range or no field | `AcceptSyntaxException`: `reason()` → `AcceptSyntaxException.Reason`, `index()` in UTF-16 units, `detail()` | to come | to come | to come | to come |
 | The fourteen reasons | `NO_SLASH`, `TYPE_LENGTH`, `TYPE_CHARACTER`, `SUBTYPE_LENGTH`, `SUBTYPE_CHARACTER`, `TRAILING_WHITESPACE`, `SEPARATOR`, `PARAMETER_NAME`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `NO_VALUE`, `DUPLICATE_PARAMETER`, `WEIGHT` | to come | to come | to come | to come |
-| A text whose length the options refuse | `AcceptConstraintException`: `constraint()` → `MIN_LENGTH` or `MAX_LENGTH`, `bound()` | to come | to come | to come | to come |
-| Options that make no parser | `IllegalArgumentException` from `build()` | to come | to come | to come | to come |
+| A text, or a write, whose length the options refuse | `AcceptConstraintException`: `constraint()` → `MIN_LENGTH` or `MAX_LENGTH`, `bound()`, a `long`; no `count()` yet | to come | to come | to come | to come |
+| Options that make no format | `IllegalArgumentException` from `AcceptFormat.Builder.build()` | to come | to come | to come | to come |
 
 The reason and the index are the suite's, and the same in every port; every reason names an index,
 `NO_SLASH` among them. By the rule of every ltr8 library a refusal holds nothing of the text.

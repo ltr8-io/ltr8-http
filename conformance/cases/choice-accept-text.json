@@ -1,4 +1,4 @@
-{"family": "choice-accept-text", "about": "Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', '.", "cases": [
+{"family": "choice-accept-text", "about": "Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', '; and ranges and fields written from a value.", "cases": [
 {"id": "choice-accept-text.spelling.1", "format": "accept-text", "input": "TEXT/HTML", "accepted": "text/html"},
 {"id": "choice-accept-text.spelling.2", "format": "accept-text", "input": "Text/*", "accepted": "text/*"},
 {"id": "choice-accept-text.spelling.3", "format": "accept-text", "input": "*/*", "accepted": "*/*"},
@@ -39,5 +39,25 @@
 {"id": "choice-accept-text.spelling.38", "format": "accept-text", "input": "text/*;q=0.3, text/plain;q=0.7, text/plain;format=flowed, text/plain;format=fixed;q=0.4, */*;q=0.5", "accepted": "text/*;q=0.3, text/plain;q=0.7, text/plain;format=flowed, text/plain;format=fixed;q=0.4, */*;q=0.5"},
 {"id": "choice-accept-text.spelling.39", "format": "accept-text", "input": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "accepted": "text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8"},
 {"id": "choice-accept-text.spelling.40", "format": "accept-text", "input": "a/b, a/b", "accepted": "a/b, a/b"},
-{"id": "choice-accept-text.spelling.41", "format": "accept-text", "input": "a/b;q=0.5, a/b;q=0.5", "accepted": "a/b;q=0.5, a/b;q=0.5"}
+{"id": "choice-accept-text.spelling.41", "format": "accept-text", "input": "a/b;q=0.5, a/b;q=0.5", "accepted": "a/b;q=0.5, a/b;q=0.5"},
+{"id": "choice-accept-text.value.1", "format": "media-range", "value": {"parameters": {}, "subtype": "*", "type": "*", "weight": 1000}, "written": "*/*"},
+{"id": "choice-accept-text.value.2", "format": "media-range", "value": {"parameters": {}, "subtype": "*", "type": "text", "weight": 500}, "written": "text/*;q=0.5"},
+{"id": "choice-accept-text.value.3", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 0}, "written": "a/b;q=0"},
+{"id": "choice-accept-text.value.4", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 1}, "written": "a/b;q=0.001"},
+{"id": "choice-accept-text.value.5", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 10}, "written": "a/b;q=0.01"},
+{"id": "choice-accept-text.value.6", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 100}, "written": "a/b;q=0.1"},
+{"id": "choice-accept-text.value.7", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 120}, "written": "a/b;q=0.12"},
+{"id": "choice-accept-text.value.8", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 123}, "written": "a/b;q=0.123"},
+{"id": "choice-accept-text.value.9", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 999}, "written": "a/b;q=0.999"},
+{"id": "choice-accept-text.value.10", "format": "media-range", "value": {"parameters": {}, "subtype": "b", "type": "a", "weight": 1000}, "written": "a/b"},
+{"id": "choice-accept-text.value.11", "format": "media-range", "value": {"parameters": {"level": "1"}, "subtype": "html", "type": "text", "weight": 300}, "written": "text/html;level=1;q=0.3"},
+{"id": "choice-accept-text.value.12", "format": "media-range", "value": {"parameters": {"c": "d e"}, "subtype": "b", "type": "a", "weight": 700}, "written": "a/b;c=\"d e\";q=0.7"},
+{"id": "choice-accept-text.value.13", "format": "media-range", "value": {"parameters": {"c": "\"", "d": "e"}, "subtype": "b", "type": "a", "weight": 1000}, "written": "a/b;c=\"\\\"\";d=e"},
+{"id": "choice-accept-text.value.14", "format": "media-range", "value": {"parameters": {"charset": "utf-8"}, "subtype": "b", "type": "a", "weight": 250}, "written": "a/b;charset=utf-8;q=0.25"},
+{"id": "choice-accept-text.value.15", "format": "accept", "value": [], "written": ""},
+{"id": "choice-accept-text.value.16", "format": "accept", "value": [{"parameters": {}, "subtype": "b", "type": "a", "weight": 1000}], "written": "a/b"},
+{"id": "choice-accept-text.value.17", "format": "accept", "value": [{"parameters": {}, "subtype": "b", "type": "a", "weight": 1000}, {"parameters": {}, "subtype": "d", "type": "c", "weight": 500}, {"parameters": {}, "subtype": "*", "type": "*", "weight": 100}], "written": "a/b, c/d;q=0.5, */*;q=0.1"},
+{"id": "choice-accept-text.value.18", "format": "accept", "value": [{"parameters": {}, "subtype": "b", "type": "a", "weight": 1000}, {"parameters": {}, "subtype": "b", "type": "a", "weight": 1000}], "written": "a/b, a/b"},
+{"id": "choice-accept-text.value.19", "format": "accept", "value": [{"parameters": {}, "subtype": "*", "type": "text", "weight": 0}, {"parameters": {}, "subtype": "*", "type": "*", "weight": 1}], "written": "text/*;q=0, */*;q=0.001"},
+{"id": "choice-accept-text.value.20", "format": "accept", "value": [{"parameters": {}, "subtype": "*", "type": "text", "weight": 300}, {"parameters": {}, "subtype": "plain", "type": "text", "weight": 700}, {"parameters": {"format": "flowed"}, "subtype": "plain", "type": "text", "weight": 1000}, {"parameters": {"format": "fixed"}, "subtype": "plain", "type": "text", "weight": 400}, {"parameters": {}, "subtype": "*", "type": "*", "weight": 500}], "written": "text/*;q=0.3, text/plain;q=0.7, text/plain;format=flowed, text/plain;format=fixed;q=0.4, */*;q=0.5"}
 ]}

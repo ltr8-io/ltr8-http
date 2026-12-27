@@ -24,6 +24,7 @@ A length is counted in code points (the contract's rule).
 
 from __future__ import annotations
 
+import json
 import random
 import re
 import sys
@@ -90,7 +91,7 @@ def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, fol
     m = whole.fullmatch(text)
     if not m:
         return None
-    fold = str.lower if folded else str
+    fold = fields.lower if folded else str
     parameters: dict[str, str] = {}
     rest, at = m.group(3), 0
     while at < len(rest):
@@ -99,10 +100,10 @@ def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, fol
         if s.group(1) is None:
             continue
         name, raw = fold(s.group(1)), s.group(2)
-        if s.group(1).lower() in {n.lower() for n in parameters} and not repeated:
+        if fields.lower(s.group(1)) in {fields.lower(n) for n in parameters} and not repeated:
             return None
         value = re.sub(r"\\(.)", r"\1", raw[1:-1], flags=re.DOTALL) if raw.startswith('"') else raw
-        parameters[name] = fold(value) if name.lower() == "charset" else value
+        parameters[name] = fold(value) if fields.lower(name) == "charset" else value
     value = {"type": fold(m.group(1)), "subtype": fold(m.group(2)), "parameters": parameters}
     if "+" in value["subtype"]:
         value["suffix"] = value["subtype"].rsplit("+", 1)[1]
@@ -135,6 +136,24 @@ def canonical(value: dict) -> str:
         else:
             out.append(f';{name}="' + v.replace("\\", "\\\\").replace('"', '\\"') + '"')
     return "".join(out)
+
+
+def written_length(value: dict) -> int:
+    """The code points of the canonical text of a value, summed over its parts: the type, the
+    ``/``, the subtype, and for each parameter its ``;``, its name, its ``=`` and its value as the
+    field grammar's writer writes it."""
+    total = len(value["type"]) + 1 + len(value["subtype"])
+    for name, v in value["parameters"].items():
+        total += 2 + len(name) + len(fields.STRICT.derive(fields.WRITER, v))
+    return total
+
+
+def media_type(text: str) -> dict:
+    """The value of a text the grammar reads, which a case to write states."""
+    value = derive(text)
+    if value is None:
+        raise SystemExit(f"{text!r}: no media type, so no value to write")
+    return value
 
 
 # The order the README states, as a scan: the reason and the index.
@@ -211,7 +230,7 @@ def scan(units: list[str], octets: bool = False):
             i += 1
         if i in (name_start, to) or units[i] != "=":
             return ("refused", "PARAMETER_NAME", i)
-        name = "".join(units[name_start:i]).lower()
+        name = fields.lower("".join(units[name_start:i]))
         i += 1
         if i < to and units[i] == '"':
             opening = i
@@ -280,10 +299,10 @@ def builds(options: dict) -> bool:
 def constraint(options: dict, value: dict) -> str | None:
     if options.get("allow_parameters") is False and value["parameters"]:
         return "allow_parameters"
-    types = [t.lower() for t in options.get("types", [])]
+    types = [fields.lower(t) for t in options.get("types", [])]
     if types and value["type"] not in types:
         return "types"
-    suffixes = [s.lower() for s in options.get("suffixes", [])]
+    suffixes = [fields.lower(s) for s in options.get("suffixes", [])]
     if suffixes and not any(
         value["subtype"] == s or value["subtype"].endswith("+" + s) for s in suffixes
     ):
@@ -333,7 +352,7 @@ class Writer:
             raise SystemExit(f"{text!r}: of a length refused, in a family not of it")
         broken = constraint(options or {}, value) if value is not None else None
         if length:
-            case["refused"] = {"constraint": length}
+            case["refused"] = {"constraint": length, "count": len(text)}
         elif value is None:
             case["refused"] = refusal(answer)
         elif broken:
@@ -367,8 +386,9 @@ class Writer:
             case["options"] = options
         case["octets"] = octets.hex()
         # Code points, each maximal subpart of an ill-formed sequence one.
-        length = length_refusal(options or {}, len(octets.decode("utf-8", "replace")))
-        case["refused"] = {"constraint": length} if length else refusal(answer)
+        count = len(octets.decode("utf-8", "replace"))
+        length = length_refusal(options or {}, count)
+        case["refused"] = {"constraint": length, "count": count} if length else refusal(answer)
         cases.append(case)
 
     def name_octets(self, cases: list[dict], family: str, group: str, octets: bytes) -> None:
@@ -384,6 +404,36 @@ class Writer:
             raise SystemExit(f"{options}: options that make a parser")
         case = {"id": self.next_id(family, group), "format": "media-type", "options": options}
         cases.append({**case, "refused": {"options": True}})
+
+    def write(self, cases: list[dict], family: str, group: str, value: dict, options=None) -> None:
+        """A ``value`` case: the value written by the format made with ``options``, or refused. The
+        text is the canonical text, read back to the value by the grammar and the scan; its length
+        is counted twice, as the code points of that text and as a sum over the value's parts of
+        what the field grammar's writer spells each as. The length is judged first, then the
+        options on the value in their order (the README's The options)."""
+        options = options or {}
+        if not builds(options):
+            raise SystemExit(f"{options}: a value written under options that make no parser")
+        text = canonical(value)
+        if derive(text) != value or scan(list(text)) != ("accepted",):
+            raise SystemExit(f"{value!r}: the canonical text {text!r} reads to another value")
+        if len(text) != written_length(value):
+            raise SystemExit(f"{value!r}: written in {len(text)} code points, summed otherwise")
+        length = length_refusal(options, written_length(value))
+        if length and family != "choice-length-limit":
+            raise SystemExit(f"{value!r}: of a length refused, in a family not of it")
+        case = {"id": self.next_id(family, group), "format": "media-type"}
+        if options:
+            case["options"] = options
+        case["value"] = value
+        broken = constraint(options, value)
+        if length:
+            case["refused"] = {"constraint": length, "count": len(text)}
+        elif broken:
+            case["refused"] = {"constraint": broken}
+        else:
+            case["written"] = text
+        cases.append(case)
 
     def name(self, cases: list[dict], family: str, group: str, text: str) -> dict:
         answer = scan_name(list(text))
@@ -420,7 +470,78 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     length_limit(w)
     host_patterns(w)
     no_utf8(w)
+    hold_default_lengths(w.families)
+    gaps = write_length_gaps(w.families)
+    if gaps:
+        raise SystemExit("choice-length-limit holds no write of a media type: " + "; ".join(gaps))
     return w.families + fields.families() + accept.families(), []
+
+
+def hold_default_lengths(found: list[lc.Family]) -> None:
+    """Stops where a case refused for a constraint on the value read has a value whose text,
+    written again under all the case's options, breaks the default ``max_length``, which the case
+    does not set: the contract's A value written again past a default length, which the checker
+    cannot see, since a refused read states no value. And where a ``value`` case that sets no
+    ``max_length`` is not refused for the default exactly where its text, summed again, breaks it."""
+    for family in found:
+        for case in family.cases:
+            options = case.get("options", {})
+            refused = case.get("refused", {})
+            if "max_length" in options:
+                continue
+            if "input" in case and refused.get("constraint") in (
+                "allow_parameters",
+                "types",
+                "suffixes",
+            ):
+                value = derive(lc.as_text(case["input"]))
+                if value is None or written_length(value) > MAX_LENGTH:
+                    raise SystemExit(f"{case['id']}: its value written again breaks the default")
+            if "value" in case and case["format"] == "media-type":
+                past = written_length(case["value"]) > MAX_LENGTH
+                if past != (refused.get("constraint") == "max_length"):
+                    raise SystemExit(f"{case['id']}: refused by the default otherwise than its sum")
+
+
+def write_length_gaps(found: list[lc.Family]) -> list[str]:
+    """What choice-length-limit must hold of a media type's write: each bound written at its figure
+    and refused one past it, by default, at the upper bound, set lower, set higher and set as a
+    least length, of a text of no escape and, where the bound is the default, the upper bound or
+    13, of one with escapes too; and a value that breaks a length and an option, refused for the
+    length."""
+    wrote = set()
+    first = False
+    for family in found:
+        if family.name != "choice-length-limit":
+            continue
+        for case in family.cases:
+            if "value" not in case or case["format"] != "media-type":
+                continue
+            options = case.get("options", {})
+            refused = case.get("refused", {})
+            n = refused["count"] if "count" in refused else len(case.get("written", ""))
+            escapes = any("\\" in v or '"' in v for v in case["value"]["parameters"].values())
+            wrote.add((json.dumps(options, sort_keys=True), n, "refused" in case, escapes))
+            if "count" in refused and constraint(options, case["value"]):
+                first = True
+    gaps = []
+    for options, n, past, both in [
+        ({}, MAX_LENGTH, MAX_LENGTH + 1, True),
+        ({"max_length": UPPER}, UPPER, UPPER + 1, True),
+        ({"min_length": 13, "max_length": 13}, 13, 14, True),
+        ({"min_length": 13, "max_length": 13}, 13, 12, True),
+        ({"max_length": 13}, 13, 14, False),
+        ({"min_length": 13}, 13, 12, False),
+        ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1, MAX_LENGTH + 2, False),
+        ({"min_length": MAX_LENGTH}, MAX_LENGTH, MAX_LENGTH - 1, False),
+    ]:
+        key = json.dumps(options, sort_keys=True)
+        for escapes in (False, True) if both else (False,):
+            if (key, n, False, escapes) not in wrote or (key, past, True, escapes) not in wrote:
+                gaps.append(f"a write at {n} and at {past}, {options}, escapes {escapes}")
+    if not first:
+        gaps.append("a value that breaks a length and an option")
+    return gaps
 
 
 def rfc_examples(w: Writer) -> None:
@@ -557,7 +678,7 @@ def parameters(w: Writer) -> None:
         text = "text/plain" + "".join(f";{name}=v" for name in named)
         w.read(cases, "parameters", "many", text)
         for name in (named[0], named[len(named) // 2], named[-1]):
-            for again in (name, name.upper()):
+            for again in (name, fields.upper(name)):
                 w.read(cases, "parameters", "repeated-among-many", f"{text};{again}=w")
 
 
@@ -664,7 +785,7 @@ def canonical_text(w: Writer) -> None:
         "choice-canonical-text",
         "Spellings of one media type written as the one"
         " canonical text: names in lower case, parameters sorted, the charset folded,"
-        " a value as a token where it is one.",
+        " a value as a token where it is one; and media types written from a value.",
     )
     for text in ["TEXT/PLAIN", "Text/Plain;A=B", "text/plain;B=2;a=1", "text/plain;b=2;A=1;c=3",
                  'text/plain;a="b"', 'text/plain;a="B"', 'text/plain;charset="UTF-8"', "text/plain;CHARSET=Utf-8",
@@ -676,13 +797,22 @@ def canonical_text(w: Writer) -> None:
                  "text/plain;~=1;!=2;a=3;A1=4;_=5;`=6;0=7", "Application/LD+JSON", "application/A+B+JSON",
                  "text/plain;boundary=AbC", "text/plain;Boundary=\"AbC\"", "text/plain;\tA=\"\tb\t\""]:  # fmt: skip
         w.read(cases, "choice-canonical-text", "spelling", text)
+    # Values written: the canonical text of each, with no option.
+    for text in ["text/plain", "text/html;charset=utf-8", "a/b;b=2;a=1", 'a/b;a=""', 'a/b;a="x y"',
+                 'a/b;a="x\\"y"', 'a/b;a="x\\\\y"', 'a/b;a="\t"', 'a/b;a="(x)";b="x,y";c="x;y";d="x=y"',
+                 'a/b;a="x/y";b="x@y";c="x?y";d="{x}"', "a/b;a=!#$%&'*+-.^_`|~", "a/b;~=1;!=2;a=3;a1=4;_=5;0=7",
+                 "a/b;a!#$%&'*+-.^_`|~=c", "application/ld+json", "application/a+b+json", "x/a+",
+                 "a/b;boundary=AbC", "x" * 127 + "/" + "y" * 127]:  # fmt: skip
+        w.write(cases, "choice-canonical-text", "value", media_type(text))
 
 
 def options(w: Writer) -> None:
     cases = w.family(
         "options",
         "The options allow_parameters, types and suffixes, alone and"
-        " together, judged in that order after the text, and options that build no parser.",
+        " together, judged in that order after the text, and options that build no parser;"
+        " and values written under them, at each member of a list and between two, and in"
+        " their order, after the length.",
     )
     texts = ["text/html", "text/html;charset=utf-8", "text/html;", "text/html; ;", "image/svg+xml",
              "application/json", "application/ld+json", "Application/LD+JSON", "application/jsonx",
@@ -720,6 +850,20 @@ def options(w: Writer) -> None:
                     "refused": {"options": True},
                 }
             )
+    # A name is compared without ASCII case alone: the KELVIN SIGN folds to k beyond ASCII, and is
+    # no restricted-name.
+    for name in ["\u212a"]:
+        for key in ("types", "suffixes"):
+            opts = {key: [name]}
+            assert not builds(opts)
+            cases.append(
+                {
+                    "id": w.next_id("options", f"refused-{key}"),
+                    "format": "media-type",
+                    "options": opts,
+                    "refused": {"options": True},
+                }
+            )
     for suffix in ["ld+json", "+json", "a+b;", "json+"]:
         opts = {"suffixes": [suffix]}
         assert not builds(opts)
@@ -741,6 +885,38 @@ def options(w: Writer) -> None:
                 "refused": {"options": True},
             }
         )
+    # A write is judged by the options as a read of its text is: each member of a set, a name
+    # between two members and beside one, a name a member begins or ends, and each in either case.
+    values = ["text/html", "text/html;charset=utf-8", "image/png", "audio/basic", "video/mp4",
+              "application/json", "application/ld+json", "application/a+xml", "application/a+xml+json",
+              "application/jsonx", "application/xjson", "application/a+jsonx", "application/a+",
+              "text/json", "imagex/png", "imag/png", "a/b;c=d;e=f", "application/json+;a=b"]  # fmt: skip
+    write_sets = [{"allow_parameters": False}, {"allow_parameters": True},
+                  {"types": ["text", "image", "audio"]}, {"types": ["audio", "video"]},
+                  {"types": ["TEXT"]}, {"suffixes": ["json", "xml"]}, {"suffixes": ["json", "yaml"]},
+                  {"suffixes": ["JSON"]}, {"types": ["application"], "suffixes": ["json"]},
+                  {"allow_parameters": False, "types": ["image", "text"]}]  # fmt: skip
+    for opts in write_sets:
+        for text in values:
+            w.write(cases, "options", "write-admits", media_type(text), opts)
+    # A list is a set: a member named twice, in one case or in two, and the members in any order.
+    lists = [
+        {"types": ["text", "TEXT"]},
+        {"suffixes": ["json", "json"]},
+        {"suffixes": ["yaml", "json"]},
+    ]
+    for opts in lists:
+        for text in values:
+            w.write(cases, "options", "write-admits", media_type(text), opts)
+    # In the order listed: allow_parameters, then types, then suffixes.
+    every = {"allow_parameters": False, "types": ["image"], "suffixes": ["xml"]}
+    for text in ["text/html;a=b", "text/html", "image/png", "image/svg+xml;a=b", "image/svg+xml",
+                 "text/svg+xml"]:  # fmt: skip
+        w.write(cases, "options", "write-order", media_type(text), every)
+    # The same sets read.
+    for opts in lists:
+        for text in texts:
+            w.read(cases, "options", "sets", text, opts)
 
 
 def restricted_names(w: Writer) -> None:
@@ -827,13 +1003,21 @@ def points(n: int, character: str = "") -> str:
     return ("a/b;c=" + "d" * n)[: n - len(wide)] + wide
 
 
+def escaped(n: int) -> str:
+    """A media type of ``n`` code points written, from 8, whose value is quoted and escaped: each
+    ``"`` of it two code points of its text."""
+    return 'a/b;c="' + '\\"' * ((n - 8) // 2) + "e" * (n % 2) + '"'
+
+
 def length_limit(w: Writer) -> None:
     family = "choice-length-limit"
     cases = w.family(
         family,
         "Texts at the length limit and past it, by default, set lower, set higher and to its upper"
         " bound, and below and at a least length, media types and not, in ASCII and beyond it, a"
-        " length being the code points; and lengths that admit nothing.",
+        " length being the code points; lengths that admit nothing; values written under the same"
+        " lengths, an escape counted, and the length before the options; and values read whose"
+        " canonical text a least length the read kept refuses.",
     )
 
     def add(group: str, text: str, options: dict | None = None) -> None:
@@ -891,6 +1075,42 @@ def length_limit(w: Writer) -> None:
     every = "a/b;" + "".join(lead_pairs())
     for n in (len(every), len(every) - 1):
         add("lead", every, {"max_length": n})
+
+    # A write is held to the lengths a read is: the text it would write, counted in code points,
+    # an escape's backslash among them, refused with that count.
+    def write(group: str, text: str, options: dict | None = None) -> None:
+        w.write(cases, family, group, media_type(text), options)
+
+    for n in (MAX_LENGTH, MAX_LENGTH + 1):
+        write("write-default", points(n))
+        write("write-default", escaped(n))
+    for n in (UPPER, UPPER + 1):
+        write("write-upper-bound", points(n), {"max_length": UPPER})
+        write("write-upper-bound", escaped(n), {"max_length": UPPER})
+    for n in (UPPER - 1, UPPER):
+        write("write-upper-bound", points(n), {"min_length": UPPER, "max_length": UPPER})
+    for n in (12, 13, 14):
+        write("write-set", points(n), {"min_length": 13, "max_length": 13})
+        write("write-set", escaped(n), {"min_length": 13, "max_length": 13})
+    for options, n in [({"min_length": 13}, 12), ({"min_length": 13}, 13), ({"min_length": 13}, 14),
+                       ({"max_length": 13}, 12), ({"max_length": 13}, 13), ({"max_length": 13}, 14),
+                       ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1),
+                       ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 2),
+                       ({"min_length": MAX_LENGTH}, MAX_LENGTH - 1),
+                       ({"min_length": MAX_LENGTH}, MAX_LENGTH)]:  # fmt: skip
+        write("write-set", points(n), options)
+    for options in [{"min_length": 3, "max_length": 3}, {"min_length": 4}, {"max_length": 2}]:
+        write("write-shortest", "a/b", options)
+    # The length first, then the options on the value.
+    others = {"allow_parameters": False, "types": ["text"], "suffixes": ["json"]}
+    for text in ["a/b;c=d", "a/b;c=dd", "a/b;c=ddddd", "a/b;c=dddddd", "text/b+json;c=d", "text/b+json",
+                 "text/b", "text/bb", "a/b+json", 'a/b;c="d e"']:  # fmt: skip
+        write("write-first", text, {"min_length": 8, "max_length": 11, **others})
+    # A value read is written in its canonical text, which may be shorter than the text read: a
+    # min_length the read keeps refuses the write, the contract's spelling out of bounds.
+    for text in ["a/b ; c=d", 'A/B;C="d"']:
+        for n in (7, 8, 9):
+            add("spelling", text, {"min_length": n})
 
 
 def host_patterns(w: Writer) -> None:

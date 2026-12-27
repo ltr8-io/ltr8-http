@@ -69,10 +69,32 @@ all that its author needs.
 
 - It reads the suite at a commit of this repository, pinned by its full SHA in the port. A script of
   the port fetches it, in CI as on a desk. A suite that was not fetched fails the test.
+- It reads the version of the case format that the README's line states, 3, and refuses a suite of
+  another version.
 - It skips no case but those of a capability the port declares it lacks. The declaration is a row of
-  [`differences.md`](differences.md), Capability declarations.
-- A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
-  copy, and the contract's section The tools has the command.
+  [`differences.md`](differences.md), Capability declarations. `write_options` skips the `value`
+  cases that hold an option, since no option is a writer's. `write_reasons` and `count` skip
+  nothing: a port that declares `write_reasons` holds every refused write to the verdict alone,
+  comparing no reason, constraint or kind, and one that declares `count` compares no count.
+- It asks every write a case states, through every write of the format made with the case's
+  options: of `media-type`, `media-range` and `accept`, the write of the value read beside
+  `accepted` and of each `value`, by every host type and write by parts the port has; and of
+  `token-or-quoted-string`, of each `value`. It asks the writes the contract's rules ask of other
+  cases too: the write of a text of every `input` where the port has one, the write again of the
+  value of a media type refused for `allow_parameters`, `types` or `suffixes`, and the refused write
+  of each spelling out of bounds that the README lists.
+- It makes its port's value from a `value` as the README's A value written says, and asks no write
+  of a host value outside the shape: what the port does with one is its own.
+- A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant --kind
+  answer` makes the copy, and the README's section The tools has the command.
+- Its own tests prove each comparison it makes, by a planted wrong answer of each kind in place of
+  the port's, which it fails: the verdict, the reason, the index, the constraint, the kind of the
+  refusal, the count, the bound where the port's refusal carries one, the value read, the text
+  written, the check of a write, and a refused write that appends to its sink (the README, A
+  reader's own tests). A comparison that no planted answer fails compares nothing.
+- The library's own refusal for a length carries its count beside its bound, in code points of the
+  text read or of the text the write would have written ([`surface.md`](surface.md)). A port whose
+  refusal does not carry it yet declares `count`, and its reader compares no count.
 - The port's own tests hold what no case states:
   - a value that a caller cannot change: the parameters given out, and the list given to an option
     and changed after;
@@ -87,7 +109,12 @@ all that its author needs.
     space stands beyond them, and so does a walk of a list, though a comma stands beyond them;
   - the index of the writer's refusal, `token-or-quoted-string`, where it has one: the value's first
     character that no quoted string can hold, counted as the port counts an index. A case of a value
-    states no index, so the suite cannot hold it.
+    states no index, so the suite cannot hold it;
+  - a write by parts, where the port has one, given parts that are not where a read of the text
+    finds them: the caller's fault, which the port answers in its own idiom and no case states (the
+    README, A value written);
+  - a write of a host value outside the README's shape, where the port's write takes a value a
+    caller builds: what it answers is the port's own, and `differences.md` names it.
 
 A port is one of the ports when its reader passes every case it is asked, and every difference is
 an entry of `differences.md`. The comparison of ports that
