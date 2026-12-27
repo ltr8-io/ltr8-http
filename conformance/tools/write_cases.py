@@ -24,6 +24,7 @@ A length is counted in code points (the contract's rule).
 
 from __future__ import annotations
 
+import json
 import random
 import re
 import sys
@@ -90,7 +91,7 @@ def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, fol
     m = whole.fullmatch(text)
     if not m:
         return None
-    fold = str.lower if folded else str
+    fold = fields.lower if folded else str
     parameters: dict[str, str] = {}
     rest, at = m.group(3), 0
     while at < len(rest):
@@ -99,10 +100,10 @@ def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, fol
         if s.group(1) is None:
             continue
         name, raw = fold(s.group(1)), s.group(2)
-        if s.group(1).lower() in {n.lower() for n in parameters} and not repeated:
+        if fields.lower(s.group(1)) in {fields.lower(n) for n in parameters} and not repeated:
             return None
         value = re.sub(r"\\(.)", r"\1", raw[1:-1], flags=re.DOTALL) if raw.startswith('"') else raw
-        parameters[name] = fold(value) if name.lower() == "charset" else value
+        parameters[name] = fold(value) if fields.lower(name) == "charset" else value
     value = {"type": fold(m.group(1)), "subtype": fold(m.group(2)), "parameters": parameters}
     if "+" in value["subtype"]:
         value["suffix"] = value["subtype"].rsplit("+", 1)[1]
@@ -229,7 +230,7 @@ def scan(units: list[str], octets: bool = False):
             i += 1
         if i in (name_start, to) or units[i] != "=":
             return ("refused", "PARAMETER_NAME", i)
-        name = "".join(units[name_start:i]).lower()
+        name = fields.lower("".join(units[name_start:i]))
         i += 1
         if i < to and units[i] == '"':
             opening = i
@@ -298,10 +299,10 @@ def builds(options: dict) -> bool:
 def constraint(options: dict, value: dict) -> str | None:
     if options.get("allow_parameters") is False and value["parameters"]:
         return "allow_parameters"
-    types = [t.lower() for t in options.get("types", [])]
+    types = [fields.lower(t) for t in options.get("types", [])]
     if types and value["type"] not in types:
         return "types"
-    suffixes = [s.lower() for s in options.get("suffixes", [])]
+    suffixes = [fields.lower(s) for s in options.get("suffixes", [])]
     if suffixes and not any(
         value["subtype"] == s or value["subtype"].endswith("+" + s) for s in suffixes
     ):
@@ -470,6 +471,9 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     host_patterns(w)
     no_utf8(w)
     hold_default_lengths(w.families)
+    gaps = write_length_gaps(w.families)
+    if gaps:
+        raise SystemExit("choice-length-limit holds no write of a media type: " + "; ".join(gaps))
     return w.families + fields.families() + accept.families(), []
 
 
@@ -497,6 +501,47 @@ def hold_default_lengths(found: list[lc.Family]) -> None:
                 past = written_length(case["value"]) > MAX_LENGTH
                 if past != (refused.get("constraint") == "max_length"):
                     raise SystemExit(f"{case['id']}: refused by the default otherwise than its sum")
+
+
+def write_length_gaps(found: list[lc.Family]) -> list[str]:
+    """What choice-length-limit must hold of a media type's write: each bound written at its figure
+    and refused one past it, by default, at the upper bound, set lower, set higher and set as a
+    least length, of a text of no escape and, where the bound is the default, the upper bound or
+    13, of one with escapes too; and a value that breaks a length and an option, refused for the
+    length."""
+    wrote = set()
+    first = False
+    for family in found:
+        if family.name != "choice-length-limit":
+            continue
+        for case in family.cases:
+            if "value" not in case or case["format"] != "media-type":
+                continue
+            options = case.get("options", {})
+            refused = case.get("refused", {})
+            n = refused["count"] if "count" in refused else len(case.get("written", ""))
+            escapes = any("\\" in v or '"' in v for v in case["value"]["parameters"].values())
+            wrote.add((json.dumps(options, sort_keys=True), n, "refused" in case, escapes))
+            if "count" in refused and constraint(options, case["value"]):
+                first = True
+    gaps = []
+    for options, n, past, both in [
+        ({}, MAX_LENGTH, MAX_LENGTH + 1, True),
+        ({"max_length": UPPER}, UPPER, UPPER + 1, True),
+        ({"min_length": 13, "max_length": 13}, 13, 14, True),
+        ({"min_length": 13, "max_length": 13}, 13, 12, True),
+        ({"max_length": 13}, 13, 14, False),
+        ({"min_length": 13}, 13, 12, False),
+        ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1, MAX_LENGTH + 2, False),
+        ({"min_length": MAX_LENGTH}, MAX_LENGTH, MAX_LENGTH - 1, False),
+    ]:
+        key = json.dumps(options, sort_keys=True)
+        for escapes in (False, True) if both else (False,):
+            if (key, n, False, escapes) not in wrote or (key, past, True, escapes) not in wrote:
+                gaps.append(f"a write at {n} and at {past}, {options}, escapes {escapes}")
+    if not first:
+        gaps.append("a value that breaks a length and an option")
+    return gaps
 
 
 def rfc_examples(w: Writer) -> None:
@@ -633,7 +678,7 @@ def parameters(w: Writer) -> None:
         text = "text/plain" + "".join(f";{name}=v" for name in named)
         w.read(cases, "parameters", "many", text)
         for name in (named[0], named[len(named) // 2], named[-1]):
-            for again in (name, name.upper()):
+            for again in (name, fields.upper(name)):
                 w.read(cases, "parameters", "repeated-among-many", f"{text};{again}=w")
 
 
@@ -805,6 +850,20 @@ def options(w: Writer) -> None:
                     "refused": {"options": True},
                 }
             )
+    # A name is compared without ASCII case alone: the KELVIN SIGN folds to k beyond ASCII, and is
+    # no restricted-name.
+    for name in ["\u212a"]:
+        for key in ("types", "suffixes"):
+            opts = {key: [name]}
+            assert not builds(opts)
+            cases.append(
+                {
+                    "id": w.next_id("options", f"refused-{key}"),
+                    "format": "media-type",
+                    "options": opts,
+                    "refused": {"options": True},
+                }
+            )
     for suffix in ["ld+json", "+json", "a+b;", "json+"]:
         opts = {"suffixes": [suffix]}
         assert not builds(opts)
@@ -840,11 +899,24 @@ def options(w: Writer) -> None:
     for opts in write_sets:
         for text in values:
             w.write(cases, "options", "write-admits", media_type(text), opts)
+    # A list is a set: a member named twice, in one case or in two, and the members in any order.
+    lists = [
+        {"types": ["text", "TEXT"]},
+        {"suffixes": ["json", "json"]},
+        {"suffixes": ["yaml", "json"]},
+    ]
+    for opts in lists:
+        for text in values:
+            w.write(cases, "options", "write-admits", media_type(text), opts)
     # In the order listed: allow_parameters, then types, then suffixes.
     every = {"allow_parameters": False, "types": ["image"], "suffixes": ["xml"]}
     for text in ["text/html;a=b", "text/html", "image/png", "image/svg+xml;a=b", "image/svg+xml",
                  "text/svg+xml"]:  # fmt: skip
         w.write(cases, "options", "write-order", media_type(text), every)
+    # The same sets read.
+    for opts in lists:
+        for text in texts:
+            w.read(cases, "options", "sets", text, opts)
 
 
 def restricted_names(w: Writer) -> None:

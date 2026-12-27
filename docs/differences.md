@@ -23,7 +23,7 @@ Capabilities).
 Each row is of the port at the commit of the suite it pins, and every pin holds the suite at
 version 2 of the case format. No port's reader reads version 3 yet. At version 3 these change:
 
-- A port whose write takes no options declares `write_options`, and skips the 326 `value` cases
+- A port whose write takes no options declares `write_options`, and skips the 380 `value` cases
   that hold one. A port whose write's refusal carries no reason or constraint as data declares
   `write_reasons`, and one whose refusal for a length carries no count declares `count`; these two
   skip no case. The writes of 1.0.0 are each port's write of a media type: they take no option,

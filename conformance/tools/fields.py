@@ -34,6 +34,22 @@ TCHARS = ALNUM + SYMBOLS
 ASCII = [chr(c) for c in range(0x80)]
 CHOICE = "choice-field-obs-text"
 
+# A name is compared without ASCII case alone: str.lower folds beyond ASCII, so that the KELVIN SIGN
+# would be taken for a k. Every fold of the hub's tools is these.
+LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+
+
+def lower(text: str) -> str:
+    """``text`` with its ASCII letters in lower case, and every other character as it is."""
+    return text.translate(LOWER)
+
+
+def upper(text: str) -> str:
+    """``text`` with its ASCII letters in upper case, and every other character as it is."""
+    return text.translate(UPPER)
+
+
 WHETHER = ("tchar", "ows-char", "token", "field-name")
 INDEXES = ("token-end", "token-start", "ows-end", "ows-start")
 READS = ("quoted-string", "field-value")

@@ -43,7 +43,7 @@ def parameters(value, weighted: bool = False):
             return f"the parameter {name!r} is no lower-case token"
         if not isinstance(v, str) or not QUOTABLE.fullmatch(v):
             return f"the parameter {name!r} has a value no quoted string holds"
-        if name == "charset" and v != v.lower():
+        if name == "charset" and v != fields.lower(v):
             return "the value of charset is not folded"
         if weighted and name == "q":
             return "a parameter named q, which is a range's weight"
@@ -161,7 +161,9 @@ def names_of(options: dict, key: str) -> list[str] | None:
         return []
     if not isinstance(names, list) or not names:
         return None
-    folded = [n.lower() for n in names if isinstance(n, str) and NAME.fullmatch(n.lower())]
+    folded = [
+        fields.lower(n) for n in names if isinstance(n, str) and NAME.fullmatch(fields.lower(n))
+    ]
     if len(folded) != len(names) or (key == "suffixes" and any("+" in n for n in folded)):
         return None
     return folded
@@ -371,6 +373,34 @@ def written_faults(cases_dir: Path) -> list[str]:
     return faults
 
 
+PLAIN = {
+    "media-type": ({"type": "a", "subtype": "b", "parameters": {}}, write_media_type),
+    accept.RANGE: ({"type": "a", "subtype": "b", "parameters": {}, "weight": 1000}, None),
+    accept.ACCEPT: ([], None),
+}
+
+
+def options_faults(cases_dir: Path) -> list[str]:
+    """The hub's own write against every case's options, of a media type, a range and a field:
+    asked of a value of no parameter, it refuses the options exactly where the case does, so
+    that the write's own judgement of options, which a ``value`` case asks of few, is held to
+    them all."""
+    faults = []
+    for path in lc.family_files(cases_dir):
+        data = lc.read_file(path, [])
+        for case in data["cases"] if data else []:
+            fmt = case.get("format")
+            if fmt not in PLAIN or not isinstance(case.get("options", {}), dict):
+                continue
+            value, write = PLAIN[fmt]
+            got = (write or write_ranges(fmt))(value, case.get("options", {}))
+            refused = case.get("refused") == {"options": True}
+            if (got == NO_PARSER) != refused:
+                said = "makes no parser" if got == NO_PARSER else "makes one"
+                faults.append(f"{path.name}: {case['id']}: the hub's write {said} of its options")
+    return faults
+
+
 def field_faults(cases_dir: Path) -> list[str]:
     """What the README says of the formats that the contract leaves to the hub: the input of a
     character's question is one code point, an index answered is one into the input, a field value
@@ -433,7 +463,9 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
-    faults = field_faults(cases) + spelling_faults(cases) + written_faults(cases)
+    faults = (
+        field_faults(cases) + spelling_faults(cases) + written_faults(cases) + options_faults(cases)
+    )
     if not args.cases:
         faults += choice_faults(cases / "README.md")
     for fault in faults:

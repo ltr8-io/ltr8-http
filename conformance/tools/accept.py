@@ -149,7 +149,7 @@ class Grammar:
         m = (self.media_type if media_type else self.range).fullmatch(text)
         if not m:
             return None
-        fold = str.lower if folded else str
+        fold = fields.lower if folded else str
         type_, subtype = m[1].split("/", 1)
         steps, rest, at = [], m[2], 0
         while at < len(rest):
@@ -157,7 +157,7 @@ class Grammar:
             at = s.end()
             if s[1] is not None:
                 steps.append((s[1], s[2]))
-        qs = [] if media_type else [i for i, (n, _) in enumerate(steps) if n.lower() == "q"]
+        qs = [] if media_type else [i for i, (n, _) in enumerate(steps) if fields.lower(n) == "q"]
         if weight == "last":
             qs = [i for i in qs if i == len(steps) - 1]
         if len(qs) > 1 and weight in ("anywhere", "unquoted"):
@@ -167,10 +167,10 @@ class Grammar:
         for i, (name, value) in enumerate(steps):
             if i in qs:
                 continue
-            if name.lower() in {n.lower() for n in parameters} and not repeated:
+            if fields.lower(name) in {fields.lower(n) for n in parameters} and not repeated:
                 return None
             read = unquote(value)
-            parameters[fold(name)] = fold(read) if name.lower() == "charset" else read
+            parameters[fold(name)] = fold(read) if fields.lower(name) == "charset" else read
         out = {"type": fold(type_), "subtype": fold(subtype), "parameters": parameters}
         if media_type:
             return out
@@ -268,7 +268,9 @@ def derive_weight(
     for at, r in enumerate(ranges):
         if r["type"] not in ("*", media["type"]) or r["subtype"] not in ("*", media["subtype"]):
             continue
-        same = (lambda a, b: a.lower() == b.lower()) if caseless else (lambda a, b: a == b)
+        same = (
+            (lambda a, b: fields.lower(a) == fields.lower(b)) if caseless else (lambda a, b: a == b)
+        )
         if any(k not in held or not same(held[k], v) for k, v in r["parameters"].items()):
             continue
         if exact and len(held) != len(r["parameters"]):
@@ -431,7 +433,7 @@ def scan_range(
             i += 1
         if i in (name_start, hi) or s[i] != "=":
             return ("refused", "PARAMETER_NAME", i)
-        name = s[name_start:i].lower()
+        name = fields.lower(s[name_start:i])
         i += 1
         value_start = i
         if i < hi and s[i] == '"':
@@ -470,8 +472,8 @@ def scan_range(
             continue
         if name in parameters:
             return ("refused", "DUPLICATE_PARAMETER", name_start)
-        parameters[name] = value.lower() if name == "charset" else value
-    out = {"type": s[lo:slash].lower(), "subtype": s[slash + 1 : sub_end].lower()}
+        parameters[name] = fields.lower(value) if name == "charset" else value
+    out = {"type": fields.lower(s[lo:slash]), "subtype": fields.lower(s[slash + 1 : sub_end])}
     if media_type:
         return ("accepted", {**out, "parameters": parameters})
     if weight == "last" and qs:
@@ -1602,12 +1604,12 @@ def weighed(w: Writer) -> None:
             w.weight(f, "shape", f"{shape};q=0.5", m)
     # Parameters in every order and case, in the range and in the media type.
     for names in itertools.permutations(["a=1", "b=2"]):
-        for spell in (str.lower, str.upper):
+        for spell in (fields.lower, fields.upper):
             range_ = "text/plain;" + ";".join(map(spell, names))
             media = [
                 "text/plain;" + ";".join(map(s, m))
                 for m in itertools.permutations(["a=1", "b=2"])
-                for s in (str.lower, str.upper)
+                for s in (fields.lower, fields.upper)
             ]
             for m in [*media, "text/plain;b=2;a=1;c=3", "text/plain;A=1"]:
                 w.weight(f, "order", f"{range_};q=0.5, */*;q=0.1", m)
@@ -2152,10 +2154,10 @@ def coverage(found: list[lc.Family]) -> None:
                 gaps.append(f"accept: {a} before {b}, refused for {a}")
     # A range's parameters in every order and case, against a media type's in every order and case.
     for names in itertools.permutations(["a=1", "b=2"]):
-        for spell in (str.lower, str.upper):
+        for spell in (fields.lower, fields.upper):
             range_ = "text/plain;" + ";".join(map(spell, names)) + ";q=0.5, */*;q=0.1"
             for media in itertools.permutations(["a=1", "b=2"]):
-                for spell_media in (str.lower, str.upper):
+                for spell_media in (fields.lower, fields.upper):
                     if (range_, "text/plain;" + ";".join(map(spell_media, media))) not in weighed:
                         gaps.append(f"accept-weight: {range_!r} of {media}")
     # An element of a list after a character beyond the Basic Multilingual Plane.
