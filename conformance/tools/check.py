@@ -471,8 +471,9 @@ def main() -> None:
     for fault in faults:
         print(fault)
     # The shared check runs whatever the hub's found, so that each fault of either is named.
+    # Given the hub's faults, its last line counts them with its own.
     try:
-        lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
+        lc.main_check(SPEC, cases, None if args.cases else write_cases.families, faults)
     except SystemExit as e:
         status = e.code
     else:
