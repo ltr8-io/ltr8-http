@@ -20,8 +20,10 @@ Capabilities).
 | Go | `lone_surrogates`: its text is a `string` of bytes, which holds none |
 | Rust | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
 
-Each row is of the port at the commit of the suite it pins, and every pin holds the suite at
-version 2 of the case format. No port's reader reads version 3 yet. At version 3 these change:
+Each row is of the port at the commit of the suite it pins. The Java's pin, on its `main`, not
+released, holds the suite at version 3 of the case format, and its reader reads that version alone.
+Every other pin holds the suite at version 2, and no other port's reader reads version 3 yet. At
+version 3 these change:
 
 - A port whose write takes no options declares `write_options`, and skips the 380 `value` cases
   that hold one. A port whose write's refusal carries no reason or constraint as data declares
@@ -32,10 +34,8 @@ version 2 of the case format. No port's reader reads version 3 yet. At version 3
 - The Java's `main`, not released, has `MediaTypeFormat` and `AcceptFormat`, whose writes take
   their options and whose refusals carry the constraint as data, and `FieldGrammar`, whose writer's
   refusal carries `QUOTED_CHARACTER` as data, so it lacks neither `write_options` nor
-  `write_reasons`. Its `MediaTypeConstraintException` and `AcceptConstraintException` carry no
-  count yet, where the family's rule is that every library's own refusal for a length carries one;
-  its refusal functions are handed the count. They gain `count()` in the pull request that moves
-  its reader to version 3.
+  `write_reasons`. Its `MediaTypeConstraintException` and `AcceptConstraintException` carry the
+  count, as `count()`, and its refusal functions are handed it, so it lacks no `count` either.
 - The writes of 1.0.0 are not limited, in any port. A reader at version 3 expects the write of a
   value read refused where its canonical text breaks the case's own bound, and the README lists the
   13 accepted cases of this suite where it does (The spellings out of bounds); the Java's formats
@@ -112,7 +112,7 @@ None.
   options are once resolved, as a parser holds them: the names in lower case, without a repeat, in
   order, and each unset option at its value. The Rust's are equal where they were made of the same
   options, a list being the same names in the same order and case, and one given the default
-  `max_length` is not equal to one with none. The Java's `MediaTypeParser` and the TypeScript's
-  parser have no equality but that of the object itself. The Go's `MediaTypeParser` holds maps, so
-  `==` on two does not compile, and it has no `Equal`. No answer of the suite asks whether two
-  parsers are equal.
+  `max_length` is not equal to one with none. The Java's `MediaTypeParser`, its formats on its
+  `main`, not released, and the TypeScript's parser have no equality but that of the object itself.
+  The Go's `MediaTypeParser` holds maps, so `==` on two does not compile, and it has no `Equal`. No
+  answer of the suite asks whether two parsers are equal.
