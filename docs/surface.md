@@ -85,8 +85,11 @@ library's own refusal for a length carries one. Of a write by parts of a range o
 the Java's own refusal counts its index from the larger text's start, as a read of the range does,
 and a `WriteRefusal` of the caller's is handed the range's text, with its index from that text's
 start. The TypeScript's own errors carry the count too, as `count`. Of a write by parts of a range,
-its write refusal, its own and a caller's alike, is handed the range's text, with its index from
-that text's start.
+on its `main`, not released, since ltr8-io/ltr8-http-typescript#22, its own error counts its index
+from the larger text's start, as a read of the range does, and a write refusal of the caller's is
+handed the range's text, with its index from that text's start, as the Java's are. A format given
+the library's own refusal by name, as `MEDIA_TYPE_WRITE_REFUSAL`, is the format given none; a copy
+of one, as `{ ...MEDIA_TYPE_WRITE_REFUSAL }`, is a caller's.
 
 ## The restricted-name format
 

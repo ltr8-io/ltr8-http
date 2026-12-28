@@ -22,8 +22,10 @@ Capabilities).
 
 Each row is of the port at the commit of the suite it pins. The Java's pin, on its `main`, not
 released, holds the suite at version 3 of the case format, and its reader reads that version alone.
-Every other pin holds the suite at version 2, and no other port's reader reads version 3 yet. At
-version 3 these change:
+So does the TypeScript's, on its `main`, not released, at `6bddb41`, since
+ltr8-io/ltr8-http-typescript#22: it declares `octets` alone, its row above, and skips the 471 cases
+it marks. Every other pin holds the suite at version 2, and no other port's reader reads version 3
+yet. At version 3 these change:
 
 - A port whose write takes no options declares `write_options`, and skips the 380 `value` cases
   that hold one. A port whose write's refusal carries no reason or constraint as data declares
@@ -40,8 +42,7 @@ version 3 these change:
   take their options and whose refusals carry the constraint as data, and `tokenOrQuotedString`,
   whose refusal carries `QUOTED_CHARACTER` as data. Its `MediaTypeConstraintError` and
   `AcceptConstraintError` carry the count, as `count`, and its refusal functions are handed it. So
-  it would lack neither `write_options`, `write_reasons` nor `count` at version 3; its pin holds
-  the suite at version 2.
+  it lacks neither `write_options`, `write_reasons` nor `count`, and declares none of them.
 - The writes of 1.0.0 are not limited, in any port. A reader at version 3 expects the write of a
   value read refused where its canonical text breaks the case's own bound, and the README lists the
   13 accepted cases of this suite where it does (The spellings out of bounds); the Java's and the
