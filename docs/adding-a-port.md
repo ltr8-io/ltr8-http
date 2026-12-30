@@ -110,6 +110,10 @@ all that its author needs.
   - the index of the writer's refusal, `token-or-quoted-string`, where it has one: the value's first
     character that no quoted string can hold, counted as the port counts an index. A case of a value
     states no index, so the suite cannot hold it;
+  - the index of a media type's write refused for `PARAMETER` under `refuse_parameters`: the first
+    parameter's first character in the text the write would have made, as a read of that text gives
+    it, and where the port has a caller's write refusal, that text and that index handed to it. A
+    case of a value states no index, so the suite cannot hold this either;
   - a write by parts, where the port has one, given parts that are not where a read of the text
     finds them: the caller's fault, which the port answers in its own idiom and no case states (the
     README, A value written);
