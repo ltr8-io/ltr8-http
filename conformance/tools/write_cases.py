@@ -83,10 +83,18 @@ TOKEN_NAMES = grammar(names=TOKEN)
 RESTRICTED_PARAMETER_NAMES = grammar(parameter_names=RESTRICTED_NAME)
 
 
-def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, folded: bool = True):
+def derive(
+    text: str,
+    rfc: bool = False,
+    rules=None,
+    repeated: bool = False,
+    folded: bool = True,
+    refuse: bool = False,
+):
     """The value the grammar reads ``text`` to, or None where it is no media type. ``rules`` is
-    another grammar, ``repeated`` admits a parameter named twice, the last kept, and ``folded``
-    false keeps the names and ``charset``'s value as written."""
+    another grammar, ``repeated`` admits a parameter named twice, the last kept, ``folded`` false
+    keeps the names and ``charset``'s value as written, and ``refuse`` is ``refuse_parameters``:
+    the grammar with no ``parameter``, so that each ``;`` is followed by none."""
     whole, step = rules or (RFC if rfc else STRICT)
     m = whole.fullmatch(text)
     if not m:
@@ -99,6 +107,8 @@ def derive(text: str, rfc: bool = False, rules=None, repeated: bool = False, fol
         at = s.end()
         if s.group(1) is None:
             continue
+        if refuse:
+            return None
         name, raw = fold(s.group(1)), s.group(2)
         if fields.lower(s.group(1)) in {fields.lower(n) for n in parameters} and not repeated:
             return None
@@ -185,10 +195,11 @@ def characters(part: list[str], octets: bool) -> int:
     return len("".join(part).encode("latin-1").decode("utf-8", "replace"))
 
 
-def scan(units: list[str], octets: bool = False):
+def scan(units: list[str], octets: bool = False, refuse: bool = False):
     """``("accepted",)`` or ``("refused", reason, index)``, the index None where the reason names
     none. ``units`` are the text's code points, or its ``octets``, each as the character of its
-    number."""
+    number. ``refuse`` is ``refuse_parameters``: a parameter is refused at its first character,
+    before any fault of its own."""
     to = len(units)
     slash = units.index("/") if "/" in units else to
     if slash == to:
@@ -225,6 +236,8 @@ def scan(units: list[str], octets: bool = False):
             i += 1
         if i == to or units[i] == ";":
             continue
+        if refuse:
+            return ("refused", "PARAMETER", i)
         name_start = i
         while i < to and is_tchar(units[i]):
             i += 1
@@ -296,9 +309,12 @@ def builds(options: dict) -> bool:
     return True
 
 
+def refuses(options: dict | None) -> bool:
+    """Whether the options set ``refuse_parameters``, which changes what the grammar reads."""
+    return (options or {}).get("refuse_parameters") is True
+
+
 def constraint(options: dict, value: dict) -> str | None:
-    if options.get("allow_parameters") is False and value["parameters"]:
-        return "allow_parameters"
     types = [fields.lower(t) for t in options.get("types", [])]
     if types and value["type"] not in types:
         return "types"
@@ -333,11 +349,12 @@ class Writer:
     def read(self, cases: list[dict], family: str, group: str, text: str, options=None) -> dict:
         if not builds(options or {}):
             raise SystemExit(f"{options}: a text read under options that make no parser")
-        answer = scan(list(text))
-        value = derive(text)
+        refuse = refuses(options)
+        answer = scan(list(text), refuse=refuse)
+        value = derive(text, refuse=refuse)
         if (answer[0] == "accepted") != (value is not None):
             raise SystemExit(f"{text!r}: the scan answers {answer}, the grammar {value!r}")
-        differs = (derive(text, rfc=True) is None) != (value is None)
+        differs = (derive(text, rfc=True, refuse=refuse) is None) != (value is None)
         if differs and not family.startswith("choice-"):
             raise SystemExit(f"{text!r}: RFC 9110 and the library differ, outside a choice- family")
         if not differs and family == "choice-obs-text":
@@ -376,7 +393,7 @@ class Writer:
         if not builds(options or {}):
             raise SystemExit(f"{options}: octets read under options that make no parser")
         text = octets.decode("latin-1")
-        answer = scan(list(text), octets=True)
+        answer = scan(list(text), octets=True, refuse=refuses(options))
         if answer[0] == "accepted" or derive(text) is not None:
             raise SystemExit(f"{octets!r}: the scan answers {answer}, and a grammar reads it")
         if (derive(text, rfc=True) is not None) != (family == "choice-obs-text"):
@@ -427,8 +444,15 @@ class Writer:
             case["options"] = options
         case["value"] = value
         broken = constraint(options, value)
+        # A write is refused where its read would refuse the text: under refuse_parameters, a text
+        # with a parameter is refused for PARAMETER, a reason of the read, with no index stated.
+        reason = scan(list(text), refuse=refuses(options))
         if length:
             case["refused"] = {"constraint": length, "count": len(text)}
+        elif reason[0] == "refused":
+            if (derive(text, refuse=True) is None) != bool(value["parameters"]):
+                raise SystemExit(f"{value!r}: the scan and the grammar part on its parameters")
+            case["refused"] = {"reason": reason[1]}
         elif broken:
             case["refused"] = {"constraint": broken}
         else:
@@ -489,12 +513,8 @@ def hold_default_lengths(found: list[lc.Family]) -> None:
             refused = case.get("refused", {})
             if "max_length" in options:
                 continue
-            if "input" in case and refused.get("constraint") in (
-                "allow_parameters",
-                "types",
-                "suffixes",
-            ):
-                value = derive(lc.as_text(case["input"]))
+            if "input" in case and refused.get("constraint") in ("types", "suffixes"):
+                value = derive(lc.as_text(case["input"]), refuse=refuses(options))
                 if value is None or written_length(value) > MAX_LENGTH:
                     raise SystemExit(f"{case['id']}: its value written again breaks the default")
             if "value" in case and case["format"] == "media-type":
@@ -809,8 +829,9 @@ def canonical_text(w: Writer) -> None:
 def options(w: Writer) -> None:
     cases = w.family(
         "options",
-        "The options allow_parameters, types and suffixes, alone and"
-        " together, judged in that order after the text, and options that build no parser;"
+        "The options refuse_parameters, types and suffixes, alone and"
+        " together, refuse_parameters with the text and the two lists in that order after it,"
+        " and options that build no parser;"
         " and values written under them, at each member of a list and between two, and in"
         " their order, after the length.",
     )
@@ -818,10 +839,10 @@ def options(w: Writer) -> None:
              "application/json", "application/ld+json", "Application/LD+JSON", "application/jsonx",
              "application/xjson", "application/a+json+xml", "application/json+xml;q=1", "text/json",
              "application/+json", "application/a+", "TEXT/PLAIN"]  # fmt: skip
-    sets = [{"allow_parameters": False}, {"allow_parameters": True}, {"types": ["Text", "image"]},
+    sets = [{"refuse_parameters": True}, {"refuse_parameters": False}, {"types": ["Text", "image"]},
             {"types": ["application"]}, {"suffixes": ["JSON"]}, {"suffixes": ["json", "xml"]},
-            {"allow_parameters": False, "types": ["application"], "suffixes": ["json", "xml"]},
-            {"types": ["text"], "suffixes": ["json"]}, {"allow_parameters": False, "types": ["image"]}]  # fmt: skip
+            {"refuse_parameters": True, "types": ["application"], "suffixes": ["json", "xml"]},
+            {"types": ["text"], "suffixes": ["json"]}, {"refuse_parameters": True, "types": ["image"]}]  # fmt: skip
     for opts in sets:
         for text in texts:
             w.read(cases, "options", "admits", text, opts)
@@ -831,8 +852,15 @@ def options(w: Writer) -> None:
             "options",
             "syntax-first",
             text,
-            {"allow_parameters": False, "types": ["application"], "suffixes": ["json"]},
+            {"refuse_parameters": True, "types": ["application"], "suffixes": ["json"]},
         )
+    # Where refuse_parameters finds a parameter: after a ";" and the spaces and tabs that follow it,
+    # past an empty parameter and spaces before the ";", at any character other than ";", and before
+    # what follows the parameter. The same texts with the option false and unset.
+    for opts in [{"refuse_parameters": True}, {"refuse_parameters": False}, None]:
+        for text in ["a/b; c=d", "a/b;\tc=d", "a/b;;c=d", "a/b; ;c=d", "a/b ;c=d", "a/b;=", 'a/b;"x"',
+                     "a/b;c=d ", "a/b; c", "a/b;", "a/b; "]:  # fmt: skip
+            w.read(cases, "options", "parameter", text, opts)
     for opts in [{"types": ["x" * 127]}, {"types": ["vnd.a-b_c"]}, {"types": ["a+b"]},
                  {"suffixes": ["x" * 127]}, {"types": ["X!#$&-^_.+"]}]:  # fmt: skip
         assert builds(opts)
@@ -891,11 +919,11 @@ def options(w: Writer) -> None:
               "application/json", "application/ld+json", "application/a+xml", "application/a+xml+json",
               "application/jsonx", "application/xjson", "application/a+jsonx", "application/a+",
               "text/json", "imagex/png", "imag/png", "a/b;c=d;e=f", "application/json+;a=b"]  # fmt: skip
-    write_sets = [{"allow_parameters": False}, {"allow_parameters": True},
+    write_sets = [{"refuse_parameters": True}, {"refuse_parameters": False},
                   {"types": ["text", "image", "audio"]}, {"types": ["audio", "video"]},
                   {"types": ["TEXT"]}, {"suffixes": ["json", "xml"]}, {"suffixes": ["json", "yaml"]},
                   {"suffixes": ["JSON"]}, {"types": ["application"], "suffixes": ["json"]},
-                  {"allow_parameters": False, "types": ["image", "text"]}]  # fmt: skip
+                  {"refuse_parameters": True, "types": ["image", "text"]}]  # fmt: skip
     for opts in write_sets:
         for text in values:
             w.write(cases, "options", "write-admits", media_type(text), opts)
@@ -908,8 +936,8 @@ def options(w: Writer) -> None:
     for opts in lists:
         for text in values:
             w.write(cases, "options", "write-admits", media_type(text), opts)
-    # In the order listed: allow_parameters, then types, then suffixes.
-    every = {"allow_parameters": False, "types": ["image"], "suffixes": ["xml"]}
+    # In the read's order: refuse_parameters with the text, then types, then suffixes.
+    every = {"refuse_parameters": True, "types": ["image"], "suffixes": ["xml"]}
     for text in ["text/html;a=b", "text/html", "image/png", "image/svg+xml;a=b", "image/svg+xml",
                  "text/svg+xml"]:  # fmt: skip
         w.write(cases, "options", "write-order", media_type(text), every)
@@ -1054,10 +1082,11 @@ def length_limit(w: Writer) -> None:
                           ({"min_length": 1}, ""), ({"min_length": 0}, ""), ({"max_length": 1}, "")]:  # fmt: skip
         add("shortest", text, options)
     # The length is judged first, and the options of the media type after the text.
-    others = {"allow_parameters": False, "types": ["text"], "suffixes": ["json"]}
+    others = {"refuse_parameters": True, "types": ["text"], "suffixes": ["json"]}
     for text in ["a/b;c=d", "text/b+json", "a/b;c=dd", "a/b;c=", "text/b"]:
         add("first", text, {"min_length": 7, "max_length": 11, **others})
     add("first", "text/bb+json", {"max_length": 11, **others})
+    add("first", "a/b;c=dddddd", {"min_length": 7, "max_length": 11, **others})
     for options in [{"min_length": -1}, {"max_length": -1}, {"max_length": 0},
                     {"min_length": 0, "max_length": 0}, {"max_length": UPPER + 1},
                     {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
@@ -1102,7 +1131,7 @@ def length_limit(w: Writer) -> None:
     for options in [{"min_length": 3, "max_length": 3}, {"min_length": 4}, {"max_length": 2}]:
         write("write-shortest", "a/b", options)
     # The length first, then the options on the value.
-    others = {"allow_parameters": False, "types": ["text"], "suffixes": ["json"]}
+    others = {"refuse_parameters": True, "types": ["text"], "suffixes": ["json"]}
     for text in ["a/b;c=d", "a/b;c=dd", "a/b;c=ddddd", "a/b;c=dddddd", "text/b+json;c=d", "text/b+json",
                  "text/b", "text/bb", "a/b+json", 'a/b;c="d e"']:  # fmt: skip
         write("write-first", text, {"min_length": 8, "max_length": 11, **others})
@@ -1209,8 +1238,10 @@ def no_utf8(w: Writer) -> None:
         b'text/plain;a="b\xbf', b'text/plain;a="b"\xbf"', b'text/plain;a="\\\xbf', b'text/plain;a="\x01\xbf"',
         b'text/plain;a="\xbf\x01"', b'text/plain;a="b" \xbf', b"text/plain;=\xbf", b"text/plain;a\xbf",
         b"text/pl/ain\xbf", b"text/plain\xbf/", b"text/plain;a=b=\xbf", b"text\xbf/plain/")  # fmt: skip
-    # The form is judged before an option of it, and the length before the form.
-    for options in ({"types": ["image"]}, {"allow_parameters": False}, {"suffixes": ["json"]}):
+    # The form is judged before an option on the value, and the length before the form. Each octet
+    # is judged where it stands, from the left, so a parameter under refuse_parameters is refused
+    # at its first character, before an octet after it.
+    for options in ({"types": ["image"]}, {"refuse_parameters": True}, {"suffixes": ["json"]}):
         add("options", b"text/plain\xbf", b"text/plain;a=b\xbf", options=options)
     for name in [a * 126 + b"\xff", a * 127 + b"\xbf", a * 127 + b"\xff", b"\xbf", b"a\xbf", b"\xffa", b"a\xc3",
                  b"a" + e_acute + b"\xbf", b"\xbf" * 127, b"\xbf" * 128, b"svg+\xbf"]:  # fmt: skip

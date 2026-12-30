@@ -22,10 +22,12 @@ each port's own test asks them. The suite holds the cases of RFC 9110 section 5'
 released. It is written to version 3 of the case format, which states a format's writes under its
 options and the count of every refusal for a length. Every port's `main`, not released, holds
 formats in place of its parser, and its reader reads version 3, pinned at this hub's `b81f1a3`. The
-Java's and the TypeScript's readers are each their port's own. The Python's, the Go's and the
-Rust's are the reader their language's ltr8 ports share, kept in ltr8-datetime's port, with an
-adapter of the port's own. The comparison of ports is not written. `docs/surface.md` gives each
-question and its name in each port.
+suite states the option on a media type's parameters as `refuse_parameters`, off where unset, whose
+refusal is the reason `PARAMETER` (#56). `b81f1a3` is a commit before it, and each port's `main`
+holds `allow_parameters` until its own change. The Java's and the TypeScript's readers are each
+their port's own. The Python's, the Go's and the Rust's are the reader their language's ltr8 ports
+share, kept in ltr8-datetime's port, with an adapter of the port's own. The comparison of ports is
+not written. `docs/surface.md` gives each question and its name in each port.
 
 ## The ports
 
