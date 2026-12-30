@@ -709,9 +709,9 @@ case of the suite.
 `MediaTypeFormat.write(sink, text, from, to, slash, subtypeEnd)` writes the range of a text whose
 type and subtype stand where the caller says, and a reader asks it of each case whose value read it
 can be made from. Parts that are not where a read of the text finds them are the caller's fault and
-no refusal of the format: the Java's throws an `IllegalArgumentException`, and a write by parts of
-the Go or the Rust, to come, panics. No case states it. This is the manager's decision, and the
-owner has not ruled on it.
+no refusal of the format: the Java's throws an `IllegalArgumentException`, the TypeScript's a
+`RangeError`, the Python's a `ValueError`, and the Go's and the Rust's panic. No case states it.
+This is the manager's decision, and the owner has not ruled on it.
 
 **A write of a text** writes the text as given, where the format's read reads it (the contract's A
 write of a text). [`../../docs/surface.md`](../../docs/surface.md) says which formats each port's
