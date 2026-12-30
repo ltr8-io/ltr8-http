@@ -1313,7 +1313,9 @@ canonical text is never longer than the text read, so it breaks no default lengt
 
 ## The writer's reasons
 
-A write refuses a value that no text of its format spells, for this reason, and names no index:
+A write refuses a value that no text of its format spells, for this reason. A case states no index
+for it, and a port's refusal names the first such character of the value, counted in code points as
+every index is:
 
 | Reason | Of | What is wrong |
 |---|---|---|
