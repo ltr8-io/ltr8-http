@@ -84,8 +84,10 @@ A write is refused where the format's read would refuse the text it would write:
 the code points of that text as its count, and then, of a media type, for `PARAMETER` under
 `refuse_parameters`, a reason of the read, and for `types` or `suffixes`. A write refused for
 `PARAMETER` is the port's syntax refusal, at the index of the parameter's first character in the
-text the write would have made, as the read of that text gives it, and a caller's write refusal is
-handed that text and that index. A value has a text in every format, and only
+text the write would have made, as the read of that text gives it: in the canonical text, the
+character after the type, the `/`, the subtype and the `;`. A caller's write refusal is handed that
+text and that index, in the Java, the TypeScript, the Python and the Go; the Rust takes none, and
+its own `Syntax` carries the index as `Some`. A value has a text in every format, and only
 `token-or-quoted-string` has a writer's reason. A refused write leaves its sink as it was. The
 Java's own exceptions carry the count, as `count()`, by the family's rule that every library's own
 refusal for a length carries one. Of a write by parts of a range of a larger text, the Java's own
