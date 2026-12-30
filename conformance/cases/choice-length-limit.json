@@ -70,6 +70,7 @@
 {"id": "choice-length-limit.first.4", "format": "media-type", "options": {"max_length": 11, "min_length": 7, "refuse_parameters": true, "suffixes": ["json"], "types": ["text"]}, "input": "a/b;c=", "refused": {"constraint": "min_length", "count": 6}},
 {"id": "choice-length-limit.first.5", "format": "media-type", "options": {"max_length": 11, "min_length": 7, "refuse_parameters": true, "suffixes": ["json"], "types": ["text"]}, "input": "text/b", "refused": {"constraint": "min_length", "count": 6}},
 {"id": "choice-length-limit.first.6", "format": "media-type", "options": {"max_length": 11, "refuse_parameters": true, "suffixes": ["json"], "types": ["text"]}, "input": "text/bb+json", "refused": {"constraint": "max_length", "count": 12}},
+{"id": "choice-length-limit.first.7", "format": "media-type", "options": {"max_length": 11, "min_length": 7, "refuse_parameters": true, "suffixes": ["json"], "types": ["text"]}, "input": "a/b;c=dddddd", "refused": {"constraint": "max_length", "count": 12}},
 {"id": "choice-length-limit.refused.1", "format": "media-type", "options": {"min_length": -1}, "refused": {"options": true}},
 {"id": "choice-length-limit.refused.2", "format": "media-type", "options": {"max_length": -1}, "refused": {"options": true}},
 {"id": "choice-length-limit.refused.3", "format": "media-type", "options": {"max_length": 0}, "refused": {"options": true}},

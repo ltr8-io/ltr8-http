@@ -854,6 +854,13 @@ def options(w: Writer) -> None:
             text,
             {"refuse_parameters": True, "types": ["application"], "suffixes": ["json"]},
         )
+    # Where refuse_parameters finds a parameter: after a ";" and the spaces and tabs that follow it,
+    # past an empty parameter and spaces before the ";", at any character other than ";", and before
+    # what follows the parameter. The same texts with the option false and unset.
+    for opts in [{"refuse_parameters": True}, {"refuse_parameters": False}, None]:
+        for text in ["a/b; c=d", "a/b;\tc=d", "a/b;;c=d", "a/b; ;c=d", "a/b ;c=d", "a/b;=", 'a/b;"x"',
+                     "a/b;c=d ", "a/b; c", "a/b;", "a/b; "]:  # fmt: skip
+            w.read(cases, "options", "parameter", text, opts)
     for opts in [{"types": ["x" * 127]}, {"types": ["vnd.a-b_c"]}, {"types": ["a+b"]},
                  {"suffixes": ["x" * 127]}, {"types": ["X!#$&-^_.+"]}]:  # fmt: skip
         assert builds(opts)
@@ -1079,6 +1086,7 @@ def length_limit(w: Writer) -> None:
     for text in ["a/b;c=d", "text/b+json", "a/b;c=dd", "a/b;c=", "text/b"]:
         add("first", text, {"min_length": 7, "max_length": 11, **others})
     add("first", "text/bb+json", {"max_length": 11, **others})
+    add("first", "a/b;c=dddddd", {"min_length": 7, "max_length": 11, **others})
     for options in [{"min_length": -1}, {"max_length": -1}, {"max_length": 0},
                     {"min_length": 0, "max_length": 0}, {"max_length": UPPER + 1},
                     {"min_length": 3, "max_length": 2}, {"min_length": MAX_LENGTH + 1},
@@ -1230,7 +1238,9 @@ def no_utf8(w: Writer) -> None:
         b'text/plain;a="b\xbf', b'text/plain;a="b"\xbf"', b'text/plain;a="\\\xbf', b'text/plain;a="\x01\xbf"',
         b'text/plain;a="\xbf\x01"', b'text/plain;a="b" \xbf', b"text/plain;=\xbf", b"text/plain;a\xbf",
         b"text/pl/ain\xbf", b"text/plain\xbf/", b"text/plain;a=b=\xbf", b"text\xbf/plain/")  # fmt: skip
-    # The form is judged before an option of it, and the length before the form.
+    # The form is judged before an option on the value, and the length before the form. Each octet
+    # is judged where it stands, from the left, so a parameter under refuse_parameters is refused
+    # at its first character, before an octet after it.
     for options in ({"types": ["image"]}, {"refuse_parameters": True}, {"suffixes": ["json"]}):
         add("options", b"text/plain\xbf", b"text/plain;a=b\xbf", options=options)
     for name in [a * 126 + b"\xff", a * 127 + b"\xbf", a * 127 + b"\xff", b"\xbf", b"a\xbf", b"\xffa", b"a\xc3",

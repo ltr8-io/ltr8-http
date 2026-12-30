@@ -438,6 +438,53 @@ def field_faults(cases_dir: Path) -> list[str]:
     return faults
 
 
+# Under refuse_parameters, where a parameter begins: after the subtype, a ";" and the spaces and
+# tabs about it, as often as they come, and then a character other than ";".
+FIRST_PARAMETER = re.compile(r"[^/]*/[^; \t]*(?:[ \t]*;)+[ \t]*(?=[^; \t])")
+
+
+def parameter_faults(cases_dir: Path) -> list[str]:
+    """Each read of a media type under ``refuse_parameters`` against the checker's own working-out
+    of where its first parameter begins: there, it is refused for ``PARAMETER``; a text with one is
+    refused nowhere after it, nor for an option on the value, nor read; and ``PARAMETER`` is given
+    nowhere else. An octet that is no UTF-8 is one code point, as a maximal subpart."""
+    faults = []
+    for path in lc.family_files(cases_dir):
+        data = lc.read_file(path, [])
+        for case in data["cases"] if data else []:
+            options = case.get("options")
+            if case.get("format") != "media-type" or not isinstance(options, dict):
+                continue
+            if options.get("refuse_parameters") is not True:
+                continue
+            if isinstance(case.get("input"), str):
+                text = case["input"]
+            elif isinstance(case.get("octets"), str):
+                text = bytes.fromhex(case["octets"]).decode("utf-8", "replace")
+            else:
+                continue
+            found = FIRST_PARAMETER.match(text)
+            at = found.end() if found else None
+            refused = case.get("refused", {})
+            if refused.get("constraint") in write_cases.LENGTHS:
+                continue
+            index = refused.get("index")
+            if refused.get("reason") == "PARAMETER":
+                fault = None if index == at else f"PARAMETER at {index}, not at {at}"
+            elif at is None:
+                fault = None
+            elif "accepted" in case:
+                fault = f"read, with a parameter at {at}"
+            elif index is None or index >= at:
+                kind = refused.get("reason") or refused.get("constraint")
+                fault = f"refused for {kind}, past the parameter at {at}"
+            else:
+                fault = None
+            if fault:
+                faults.append(f"{path.name}: {case['id']}: {fault}")
+    return faults
+
+
 def choice_faults(readme: Path) -> list[str]:
     """The README's table of choices against the ids each choice decides, row by row in the order
     ``write_cases.choices`` gives them: those of ``write_cases.ALTERNATIVES``, the field grammar's
@@ -467,7 +514,11 @@ def main() -> None:
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
     faults = (
-        field_faults(cases) + spelling_faults(cases) + written_faults(cases) + options_faults(cases)
+        field_faults(cases)
+        + spelling_faults(cases)
+        + written_faults(cases)
+        + options_faults(cases)
+        + parameter_faults(cases)
     )
     if not args.cases:
         faults += choice_faults(cases / "README.md")

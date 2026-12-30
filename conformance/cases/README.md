@@ -743,8 +743,9 @@ type to judge or to hand back.
 The lengths hold a write as they hold a read. The text a write would write, the canonical text, is
 counted in code points, its escapes with it, and a write whose text breaks one is refused for that
 option, naming no index, with the code points of that text as its `count`, and writes nothing. The
-length is judged before the text and the options on the value: a media type with parameters, written
-under `refuse_parameters` and a `max_length` its text breaks, is refused for `max_length`.
+length is judged before the text's syntax and the options on the value: a media type with
+parameters, written under `refuse_parameters` and a `max_length` its text breaks, is refused for
+`max_length`.
 `choice-length-limit` holds the writes, in the groups whose names begin `write-`: by default at
 1,024 and 1,025 code points, at the upper bound, set lower and as a least length, a quoted value
 whose every `"` is two code points written, and the length before the options.
@@ -1173,7 +1174,7 @@ where the reason says.
 | `SUBTYPE_LENGTH` | the subtype is empty, of no octet, or longer than 127 characters | the subtype's first, after the `/` |
 | `SUBTYPE_CHARACTER` | a character of the subtype a `restricted-name` may not hold where it stands | that character |
 | `TRAILING_WHITESPACE` | the text ends in spaces or tabs after no `;` | the first of them |
-| `SEPARATOR` | a character other than `;` where a `;` or the end belongs | that character |
+| `SEPARATOR` | a character other than `;` where a `;` or the end belongs, but a parameter's first under `refuse_parameters`, which is `PARAMETER` | that character |
 | `PARAMETER` | under `refuse_parameters`, a parameter: after a `;` and the spaces and tabs that follow it, a character other than `;` | that character, the parameter's first |
 | `PARAMETER_NAME` | a parameter that is not a token name followed by `=` | the first character after the name's token characters, the text's length where it ends there |
 | `UNCLOSED_QUOTE` | a quoted value with no closing `"` | the opening `"` |
@@ -1331,7 +1332,7 @@ one that declares `count` compares no count.
 | `QUOTED_CHARACTER` | 164 | the text it writes from cannot hold an ASCII control, DEL among them, or a character beyond ASCII |
 | `write_options` | 380 | its write takes no options |
 | `write_reasons` | 421 | its write's refusal carries no reason or constraint as data |
-| `count` | 196 | its refusal for a length carries no count |
+| `count` | 197 | its refusal for a length carries no count |
 
 Each port's declarations are in [`../../docs/differences.md`](../../docs/differences.md).
 
@@ -1351,7 +1352,7 @@ Each port's declarations are in [`../../docs/differences.md`](../../docs/differe
 | [`choice-accept-text`](choice-accept-text.json) | 61 | Spellings of one Accept written as the one canonical text: each range as a media type is written, then ';q=' and its weight in the fewest digits where it is not 1, the ranges joined by ', '; and ranges and fields written from a value | the Java pull request's choice 13, awaiting the owner's ruling; this README, `accept-text` |
 | [`choice-canonical-text`](choice-canonical-text.json) | 50 | Spellings of one media type, written as the one canonical text; and media types written from a value | the library's choice, this README |
 | [`choice-field-obs-text`](choice-field-obs-text.json) | 239 | Characters beyond ASCII in a field value, in a quoted string, alone and after a `\`, and in a value to be written, refused, and octets that are no UTF-8 there | the owner's ruling, `docs/surface.md`, against RFC 9110 sections 5.5 and 5.6.4's `obs-text` |
-| [`choice-length-limit`](choice-length-limit.json) | 142 | Texts at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8 and lone surrogates, and octets that are no UTF-8; lengths that admit nothing; values written under the same lengths, an escape counted, and the length before the options; and values read whose canonical text a least length the read kept refuses | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 143 | Texts at the length limit and past it in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, media types and not, in ASCII and beyond it, with characters of each leading octet of UTF-8 and lone surrogates, and octets that are no UTF-8; lengths that admit nothing; values written under the same lengths, an escape counted, and the length before the options; and values read whose canonical text a least length the read kept refuses | this README, The length of a text |
 | [`choice-obs-text`](choice-obs-text.json) | 64 | Characters beyond ASCII in a quoted value, and octets that are no UTF-8, refused | the library's choice, against RFC 9110 section 5.6.4's `obs-text` |
 | [`field-octets`](field-octets.json) | 112 | Octets that are no UTF-8 alone, first, later and last in a token, a field name and a field value, beside whitespace and a control in a field value, and in each place about a quoted string's quotes | RFC 9110 sections 5.1, 5.5, 5.6.2 and 5.6.4; this README, The field grammar's octets |
 | [`field-sampled`](field-sampled.json) | 305 | Quoted strings and field values drawn at random from quotes, backslashes, whitespace, separators, controls and characters beyond ASCII | RFC 9110 sections 5.5 and 5.6.4 |
@@ -1363,7 +1364,7 @@ Each port's declarations are in [`../../docs/differences.md`](../../docs/differe
 | [`module-tables`](module-tables.json) | 49 | Texts first stated in one port's own test tables; no port is the reference | as each case's rule |
 | [`names`](names.json) | 543 | Every ASCII character first and later in the type and the subtype, and every length about 127 | RFC 6838 section 4.2, against RFC 9110's `token`: The choices |
 | [`no-utf8`](no-utf8.json) | 274 | Octets that are no UTF-8: in each place of a media type and at its end, beside a whole character beyond ASCII and beside other faults, and in names of 127 characters and about it | RFC 6838 section 4.2, RFC 9110 section 5.6; this README, A text given as octets |
-| [`options`](options.json) | 477 | `refuse_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them; values written under them, at each member of a list and between two, and in their order; and lists with a member twice or out of order, read and written | this README |
+| [`options`](options.json) | 510 | `refuse_parameters`, `types`, `suffixes`, alone and together, and refused, empty among them; where a parameter begins under `refuse_parameters`, beside the same texts with it false and unset; values written under them, at each member of a list and between two, and in their order; and lists with a member twice or out of order, read and written | this README |
 | [`ows-chars`](ows-chars.json) | 382 | Whether a code point is a space or a tab: the code points of `tchars` | RFC 9110 section 5.6.3 |
 | [`ows-runs`](ows-runs.json) | 542 | Where a run of spaces and tabs that begins a text ends and where one that ends it begins: every ASCII character within one, line ends and a host's other spaces, and characters beyond ASCII before and after | RFC 9110 section 5.6.3 |
 | [`parameters`](parameters.json) | 636 | Whitespace about `;`, empty parameters, every ASCII character in a name and a value, names and values missing, names repeated, and among 40 names ascending and descending | RFC 9110 sections 5.6.2, 5.6.6, 8.3.1; RFC 6838 section 4.3; The choices |
@@ -1377,7 +1378,7 @@ Each port's declarations are in [`../../docs/differences.md`](../../docs/differe
 | [`token-or-quoted-strings`](token-or-quoted-strings.json) | 340 | Values written as a token or quoted: every ASCII character alone and between others, the empty value, long values, and values no quoted string can hold | RFC 9110 sections 5.6.4 and 5.6.6; this README, `token-or-quoted-string` |
 | [`token-runs`](token-runs.json) | 542 | Where a run of `tchar` that begins a text ends and where one that ends it begins: every ASCII character within one, the empty text, and characters beyond ASCII before and after | RFC 9110 section 5.6.2 |
 | [`tokens`](tokens.json) | 1,272 | Whether a text is a `token` and a field name: every ASCII character alone, first, later and last, long texts, names of fields, texts on which RFC 9651's Token and a `token` part, and characters beyond ASCII | RFC 9110 sections 5.1 and 5.6.2 |
-| Total | 18,425 | | |
+| Total | 18,459 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s
 regular expressions, written from the ABNF of RFC 9110 sections 5.6 and 8.3.1 and RFC 6838 section
