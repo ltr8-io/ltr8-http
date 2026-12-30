@@ -21,7 +21,7 @@ Capabilities).
 | Rust | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
 
 Each row is of the port's `main`, not released, whose pin holds the suite at version 3 of the case
-format, at this hub's `b81f1a3`, and whose reader reads that version alone. The Java, the TypeScript
+format, at this hub's `9faa4a5`, and whose reader reads that version alone. The Java, the TypeScript
 and the Python skip the 471 cases `octets` marks, and the Go and the Rust the 385 that
 `lone_surrogates` marks. At version 3 these hold:
 
@@ -61,13 +61,11 @@ and the Python skip the 471 cases `octets` marks, and the Go and the Rust the 38
 
 A port that moves its pin states its declarations here.
 
-The suite at this hub's `main` states the option on a media type's parameters as
-`refuse_parameters`, off where unset, refused for the reason `PARAMETER`, in place of
-`allow_parameters` (ltr8-io/ltr8-http#56). Every port's `main` pins `b81f1a3`, a commit before
-that change, and holds `allow_parameters`, so its reader passes the suite at its pin. Of the 170
-cases that name the option, 126 are renamed alone, 21 answer otherwise and 23 are new: each port's
-`main` gives the first two sets the answers of its pin, and reads none of the new, until its own
-change.
+The suite states the option on a media type's parameters as `refuse_parameters`, off where unset,
+refused for the reason `PARAMETER`, in place of `allow_parameters` (ltr8-io/ltr8-http#56). Every
+port's `main`, not released, has it in place of the old option, and pins `9faa4a5`:
+ltr8-io/ltr8-http-java#33, ltr8-io/ltr8-http-typescript#25, ltr8-io/ltr8-http-python#18,
+ltr8-io/ltr8-http-go#17 and ltr8-io/ltr8-http-rust#16.
 
 ## Ones that change an answer
 
