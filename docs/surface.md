@@ -160,10 +160,10 @@ row names the suite's format first.
 
 The Java's names are those of its `main`, not released, from its pull request for the issue,
 [ltr8-io/ltr8-http-java#26](https://github.com/ltr8-io/ltr8-http-java/pull/26). The TypeScript's are
-those of its `main`, not released, since ltr8-io/ltr8-http-typescript#21, and the Python's of its
-`main`, not released, since ltr8-io/ltr8-http-python#13. A cell that says "to come" is a question
-the port is to answer under a name it has not given; an empty cell says, as elsewhere, that the port
-has no such entry point.
+those of its `main`, not released, since ltr8-io/ltr8-http-typescript#21, the Python's of its
+`main`, not released, since ltr8-io/ltr8-http-python#13, the Go's since ltr8-io/ltr8-http-go#14, and
+the Rust's since ltr8-io/ltr8-http-rust#14. An empty cell says, as elsewhere, that the port has no
+such entry point.
 
 **The ruling.** The Java's pull request listed eight choices of its writer. A caller of the library,
 tson-java-http, reviewed it and agreed with or accepted each
@@ -197,41 +197,42 @@ go.
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| `tchar`: whether a code point is a `tchar` | `FieldGrammar.isTchar(c)`, of an `int`, a code point or a widened `char` | `isTchar(c)`, of a `number`, a code point | `is_tchar(char)`, of a `str` of one character | to come | to come |
-| `token`: whether a text is a `token` | `FieldGrammar.isToken(text)`, `isToken(text, from, to)` | `isToken(text, from?, to?)` | `is_token(text)`, `is_token(text, pos, endpos)` | to come | to come |
-| `field-name`: whether a text is a field name | `FieldGrammar.isFieldName(text)`, `isFieldName(text, from, to)` | `isFieldName(text, from?, to?)` | `is_field_name(text)`, `is_field_name(text, pos, endpos)` | to come | to come |
-| `token-end`: where the run of `tchar` from an index ends | `FieldGrammar.tokenEnd(text, from, to)` | `tokenEnd(text, from?, to?)` | `token_end(text, pos, endpos)` | to come | to come |
-| `token-start`: where the run of `tchar` that ends at an index begins | `FieldGrammar.tokenStart(text, from, end)` | `tokenStart(text, from?, end?)` | `token_start(text, pos, endpos)` | to come | to come |
-| `quoted-string`: a read that raises a refusal, answering the text quoted | `FieldGrammar.parseQuotedString(text)`, `parseQuotedString(text, from, to)` → `String` | `parseQuotedString(text, from?, to?)` → `string` | `parse_quoted_string(text)`, `parse_quoted_string(text, pos, endpos)` → `str` | to come | to come |
-| `quoted-string`: a read that answers nothing where it refuses | `FieldGrammar.tryParseQuotedString(text)`, `tryParseQuotedString(text, from, to)` → `Optional<String>` | `tryParseQuotedString(text, from?, to?)` → `string` or `undefined` | `try_parse_quoted_string(text)`, `try_parse_quoted_string(text, pos, endpos)` → `str` or `None` | to come | to come |
-| `quoted-string`: a read that answers whether the text is one | `FieldGrammar.isQuotedString(text)`, `isQuotedString(text, from, to)` | `isQuotedString(text, from?, to?)` | `is_quoted_string(text)`, `is_quoted_string(text, pos, endpos)` | to come | to come |
-| `token-or-quoted-string`: a value written as a token, or quoted | `FieldGrammar.tokenOrQuotedString(value)` → `String`; it raises `FieldSyntaxException` with `QUOTED_CHARACTER` and the index, in UTF-16 units, of the value's first character no quoted string can hold | `tokenOrQuotedString(value)` → `string`; it throws `FieldSyntaxError` with `QUOTED_CHARACTER` and the index, in UTF-16 units, of the value's first character no quoted string can hold | `token_or_quoted_string(value)` → `str`; it raises `FieldSyntaxError` with `QUOTED_CHARACTER` and the index, in code points, of the value's first character no quoted string can hold | to come | to come |
-| `field-value`: a read that raises a refusal, answering the text | `FieldGrammar.parseFieldValue(text)`, `parseFieldValue(text, from, to)` → `String` | `parseFieldValue(text, from?, to?)` → `string` | `parse_field_value(text)`, `parse_field_value(text, pos, endpos)` → `str` | to come | to come |
-| `field-value`: a read that answers nothing where it refuses | `FieldGrammar.tryParseFieldValue(text)`, `tryParseFieldValue(text, from, to)` → `Optional<String>` | `tryParseFieldValue(text, from?, to?)` → `string` or `undefined` | `try_parse_field_value(text)`, `try_parse_field_value(text, pos, endpos)` → `str` or `None` | to come | to come |
-| `field-value`: a read that answers whether the text is one | `FieldGrammar.isFieldValue(text)`, `isFieldValue(text, from, to)` | `isFieldValue(text, from?, to?)` | `is_field_value(text)`, `is_field_value(text, pos, endpos)` | to come | to come |
-| A read of a range of a larger text | each `(text, from, to)` above, or `(text, from, end)`; an index counts from the whole text's start | each `(text, from, to)` above, or `(text, from, end)`, `from` and `to` or `end` each optional; an index counts from the whole text's start | `pos` and `endpos` of each above, as the standard library's `re` takes them, each optional; an index counts from the whole text's start | to come | to come |
-| A read of octets | | | | to come | to come |
+| `tchar`: whether a code point is a `tchar` | `FieldGrammar.isTchar(c)`, of an `int`, a code point or a widened `char` | `isTchar(c)`, of a `number`, a code point | `is_tchar(char)`, of a `str` of one character | `IsTchar(c)`, of a `rune` | `field::is_tchar(c)`, of a `char` |
+| `token`: whether a text is a `token` | `FieldGrammar.isToken(text)`, `isToken(text, from, to)` | `isToken(text, from?, to?)` | `is_token(text)`, `is_token(text, pos, endpos)` | `ValidToken(text)`, `ValidTokenRange(text, from, to)` | `field::is_token(text)` |
+| `field-name`: whether a text is a field name | `FieldGrammar.isFieldName(text)`, `isFieldName(text, from, to)` | `isFieldName(text, from?, to?)` | `is_field_name(text)`, `is_field_name(text, pos, endpos)` | `ValidFieldName(text)`, `ValidFieldNameRange(text, from, to)` | `field::is_field_name(text)` |
+| `token-end`: where the run of `tchar` from an index ends | `FieldGrammar.tokenEnd(text, from, to)` | `tokenEnd(text, from?, to?)` | `token_end(text, pos, endpos)` | `TokenEnd(text, from, to)` | `field::token_end(text)`, of the run that begins the text |
+| `token-start`: where the run of `tchar` that ends at an index begins | `FieldGrammar.tokenStart(text, from, end)` | `tokenStart(text, from?, end?)` | `token_start(text, pos, endpos)` | `TokenStart(text, from, end)` | `field::token_start(text)`, of the run that ends the text |
+| `quoted-string`: a read that raises a refusal, answering the text quoted | `FieldGrammar.parseQuotedString(text)`, `parseQuotedString(text, from, to)` → `String` | `parseQuotedString(text, from?, to?)` → `string` | `parse_quoted_string(text)`, `parse_quoted_string(text, pos, endpos)` → `str` | `ParseQuotedString(text)`, `ParseQuotedStringRange(text, from, to)` → `string`, and an `error` | `field::read_quoted_string(text)` → a `Result` of a `Cow<str>` |
+| `quoted-string`: a read that answers nothing where it refuses | `FieldGrammar.tryParseQuotedString(text)`, `tryParseQuotedString(text, from, to)` → `Optional<String>` | `tryParseQuotedString(text, from?, to?)` → `string` or `undefined` | `try_parse_quoted_string(text)`, `try_parse_quoted_string(text, pos, endpos)` → `str` or `None` | `TryParseQuotedString(text)`, `TryParseQuotedStringRange(text, from, to)` → `string`, and `false` where it refuses | `field::try_read_quoted_string(text)` → `Option<Cow<str>>` |
+| `quoted-string`: a read that answers whether the text is one | `FieldGrammar.isQuotedString(text)`, `isQuotedString(text, from, to)` | `isQuotedString(text, from?, to?)` | `is_quoted_string(text)`, `is_quoted_string(text, pos, endpos)` | `ValidQuotedString(text)`, `ValidQuotedStringRange(text, from, to)` | `field::is_quoted_string(text)` |
+| `token-or-quoted-string`: a value written as a token, or quoted | `FieldGrammar.tokenOrQuotedString(value)` → `String`; it raises `FieldSyntaxException` with `QUOTED_CHARACTER` and the index, in UTF-16 units, of the value's first character no quoted string can hold | `tokenOrQuotedString(value)` → `string`; it throws `FieldSyntaxError` with `QUOTED_CHARACTER` and the index, in UTF-16 units, of the value's first character no quoted string can hold | `token_or_quoted_string(value)` → `str`; it raises `FieldSyntaxError` with `QUOTED_CHARACTER` and the index, in code points, of the value's first character no quoted string can hold | `AppendTokenOrQuotedString(dst, value)` → the `[]byte` and an `error`; it answers a `*FieldSyntaxError` with `FieldReasonQuotedCharacter` and the index, in bytes, of the value's first byte no quoted string can hold | `field::write_token_or_quoted_string(sink, value)` → a `Result`, and `field::is_writable_token_or_quoted_string(value)`; it answers `FieldSyntaxError` with `FieldReason::QuotedCharacter` and the index, in bytes, of the value's first byte no quoted string can hold |
+| `field-value`: a read that raises a refusal, answering the text | `FieldGrammar.parseFieldValue(text)`, `parseFieldValue(text, from, to)` → `String` | `parseFieldValue(text, from?, to?)` → `string` | `parse_field_value(text)`, `parse_field_value(text, pos, endpos)` → `str` | `ParseFieldValue(text)`, `ParseFieldValueRange(text, from, to)` → `string`, and an `error` | `field::read_field_value(text)` → a `Result` of a `&str` |
+| `field-value`: a read that answers nothing where it refuses | `FieldGrammar.tryParseFieldValue(text)`, `tryParseFieldValue(text, from, to)` → `Optional<String>` | `tryParseFieldValue(text, from?, to?)` → `string` or `undefined` | `try_parse_field_value(text)`, `try_parse_field_value(text, pos, endpos)` → `str` or `None` | `TryParseFieldValue(text)`, `TryParseFieldValueRange(text, from, to)` → `string`, and `false` where it refuses | `field::try_read_field_value(text)` → `Option<&str>` |
+| `field-value`: a read that answers whether the text is one | `FieldGrammar.isFieldValue(text)`, `isFieldValue(text, from, to)` | `isFieldValue(text, from?, to?)` | `is_field_value(text)`, `is_field_value(text, pos, endpos)` | `ValidFieldValue(text)`, `ValidFieldValueRange(text, from, to)` | `field::is_field_value(text)` |
+| A read of a range of a larger text | each `(text, from, to)` above, or `(text, from, end)`; an index counts from the whole text's start | each `(text, from, to)` above, or `(text, from, end)`, `from` and `to` or `end` each optional; an index counts from the whole text's start | `pos` and `endpos` of each above, as the standard library's `re` takes them, each optional; an index counts from the whole text's start | each `(text, from, to)` above, or `(text, from, end)`; an index counts bytes from the whole text's start | a slice of the text, whose start an index counts from |
+| A read of octets | | | | `ValidTokenBytes`, `ValidFieldNameBytes`, `ParseQuotedStringBytes` and `ParseFieldValueBytes`, and their `TryParse` and `Valid`, each of `(text []byte, from, to)` | each above but `is_tchar`, of a `str` or of octets |
 
 The questions that await a ruling:
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| `ows-char`: whether a code point is a field's whitespace, a space or a tab | `FieldGrammar.isOwsChar(c)`, of an `int` | `isOwsChar(c)`, of a `number` | `is_ows_char(char)`, of a `str` of one character | to come | to come |
-| `ows-end`: where the run of spaces and tabs from an index ends | `FieldGrammar.owsEnd(text, from, to)` | `owsEnd(text, from?, to?)` | `ows_end(text, pos, endpos)` | to come | to come |
-| `ows-start`: where the run of spaces and tabs that ends at an index begins | `FieldGrammar.owsStart(text, from, end)` | `owsStart(text, from?, end?)` | `ows_start(text, pos, endpos)` | to come | to come |
+| `ows-char`: whether a code point is a field's whitespace, a space or a tab | `FieldGrammar.isOwsChar(c)`, of an `int` | `isOwsChar(c)`, of a `number` | `is_ows_char(char)`, of a `str` of one character | `IsOWSChar(c)`, of a `rune` | `field::is_ows_char(c)`, of a `char` |
+| `ows-end`: where the run of spaces and tabs from an index ends | `FieldGrammar.owsEnd(text, from, to)` | `owsEnd(text, from?, to?)` | `ows_end(text, pos, endpos)` | `OWSEnd(text, from, to)` | `field::ows_end(text)`, of the run that begins the text |
+| `ows-start`: where the run of spaces and tabs that ends at an index begins | `FieldGrammar.owsStart(text, from, end)` | `owsStart(text, from?, end?)` | `ows_start(text, pos, endpos)` | `OWSStart(text, from, end)` | `field::ows_start(text)`, of the run that ends the text |
 
 ### A refusal of the field grammar
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| A text that is no quoted string or no field value, or a value no quoted string can write | `FieldSyntaxException`, final, an `IllegalArgumentException`, of no sealed base | `FieldSyntaxError`, a `SyntaxError`, of no union with another refusal | `FieldSyntaxError`, a `ValueError`, of no base of the library's: no `MediaTypeParserError` | to come | to come |
-| Why | `reason()` → `FieldSyntaxException.Reason` | `error.reason`, a `FieldSyntaxReason` | `error.reason`, a `FieldReason` | to come | to come |
-| The ten reasons | `NO_OPENING_QUOTE`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `AFTER_CLOSING_QUOTE`, `LEADING_WHITESPACE`, `TRAILING_WHITESPACE`, `CR_LF_OR_NUL`, `CONTROL`, `BEYOND_ASCII` | the same ten, as strings | the same ten, as strings | to come | to come |
-| Where | `index()`, in UTF-16 units; every reason names one, and the writer's too, which the suite does not state | `error.index`, in UTF-16 units; every reason names one, and the writer's too | `error.index`, in code points; every reason names one, and the writer's too | to come | to come |
-| What is wrong, in words | `detail()` | `error.detail` | the error's message | to come | to come |
+| A text that is no quoted string or no field value, or a value no quoted string can write | `FieldSyntaxException`, final, an `IllegalArgumentException`, of no sealed base | `FieldSyntaxError`, a `SyntaxError`, of no union with another refusal | `FieldSyntaxError`, a `ValueError`, of no base of the library's: no `MediaTypeParserError` | `*FieldSyntaxError`, of no interface of the library's: no `MediaTypeParserError` | `FieldSyntaxError`, a struct of no enum of the library's: no `MediaTypeParserError` |
+| Why | `reason()` → `FieldSyntaxException.Reason` | `error.reason`, a `FieldSyntaxReason` | `error.reason`, a `FieldReason` | `Reason`, a `FieldReason` | `reason`, a `FieldReason` |
+| The ten reasons | `NO_OPENING_QUOTE`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `AFTER_CLOSING_QUOTE`, `LEADING_WHITESPACE`, `TRAILING_WHITESPACE`, `CR_LF_OR_NUL`, `CONTROL`, `BEYOND_ASCII` | the same ten, as strings | the same ten, as strings | `FieldReasonNoOpeningQuote` ... `FieldReasonBeyondASCII`, whose text is the suite's | `NoOpeningQuote` ... `BeyondAscii` |
+| Where | `index()`, in UTF-16 units; every reason names one, and the writer's too, which the suite does not state | `error.index`, in UTF-16 units; every reason names one, and the writer's too | `error.index`, in code points; every reason names one, and the writer's too | `Index`, in bytes; every reason names one, and the writer's too | `index`, a `usize`, in bytes; every reason names one, and the writer's too |
+| What is wrong, in words | `detail()` | `error.detail` | the error's message | the error's message | the error's message |
 
 The reason and the index are the suite's, and the same in every port. The index counts code points
-in the suite and UTF-16 units in the Java and the TypeScript (Differences, What a text is). The
+in the suite and the Python, UTF-16 units in the Java and the TypeScript, and bytes in the Go and
+the Rust (Differences, What a text is). The
 writer's refusal is held to its reason, `QUOTED_CHARACTER`, the README's one writer's reason: the
 suite states the reason and no index, and a port's own tests hold the index where its refusal has
 one (`conformance/cases/README.md`, `token-or-quoted-string`). By the rule of every ltr8 library a
@@ -248,10 +249,10 @@ The Java's pull request for the issue,
 [ltr8-io/ltr8-http-java#27](https://github.com/ltr8-io/ltr8-http-java/pull/27), was merged, and
 ltr8-io/ltr8-http-java#29 then put its reads in `AcceptFormat`: the rows below name the Java's
 `main`, not released, and the choices quote the pull request as it was written. The TypeScript's
-`main`, not released, has them since ltr8-io/ltr8-http-typescript#21, in `acceptFormat`, and the
-Python's `main`, not released, since ltr8-io/ltr8-http-python#13, in `AcceptFormat`, and the rows
-name each. A cell that says "to come" is a question the port is to answer under a name it has not
-given.
+`main`, not released, has them since ltr8-io/ltr8-http-typescript#21, in `acceptFormat`, the
+Python's `main`, not released, since ltr8-io/ltr8-http-python#13, in `AcceptFormat`, and the Go's
+and the Rust's `main`, not released, since ltr8-io/ltr8-http-go#14 and ltr8-io/ltr8-http-rust#14, in
+`AcceptFormat`, and the rows name each.
 
 **The ruling.** The owner said, on 2026-12-22: "agree on making the list rule public." It settles
 that RFC 9110 section 5.6.1's list rule is a public question, the suite's `list-elements`. It
@@ -366,25 +367,25 @@ type's rules.
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| `list-elements`: where the next element of a list begins | `FieldGrammar.listElementStart(text, from, to)` | `listElementStart(text, from?, to?)` | `list_element_start(text, pos, endpos)` | to come | to come |
-| `list-elements`: where the element that begins at an index ends | `FieldGrammar.listElementEnd(text, from, to)` | `listElementEnd(text, from?, to?)` | `list_element_end(text, pos, endpos)` | to come | to come |
-| `media-range`: a read that raises a refusal | `format.readMediaRange(text)`, `readMediaRange(text, from, to)` → `MediaRange`, of an `AcceptFormat` | `format.readMediaRange(text, from?, to?)` → `MediaRange`, of an `AcceptFormat` | `fmt.read_media_range(text)`, `read_media_range(text, pos, endpos)` → `MediaRange`, of an `AcceptFormat` | to come | to come |
-| `media-range`: a read that answers nothing where it refuses | `format.tryReadMediaRange(text)`, `tryReadMediaRange(text, from, to)` → `Optional<MediaRange>` | `format.tryReadMediaRange(text, from?, to?)` → `MediaRange` or `undefined` | `fmt.try_read_media_range(text)`, `try_read_media_range(text, pos, endpos)` → `MediaRange` or `None` | to come | to come |
-| `media-range`: a read that answers whether | `format.isValidMediaRange(text)`, `isValidMediaRange(text, from, to)` | `format.isValidMediaRange(text, from?, to?)` | `fmt.is_valid_media_range(text)`, `is_valid_media_range(text, pos, endpos)` | to come | to come |
-| A range's type, subtype and parameters | `type()`, `subtype()`, `parameters()` → `Map<String, String>`, the weight not among them | `range.type`, `range.subtype`, `range.parameters`, a frozen array of `MediaTypeParameter` in name order, the weight not among them | `range.type`, `range.subtype`, `range.parameters`, a read-only mapping in name order, the weight not among them | to come | to come |
-| A range's weight, in thousandths | `weight()` → `int`, 0 to 1,000 | `range.weight`, a `number`, an integer from 0 to 1,000 | `range.weight`, an `int`, 0 to 1,000 | to come | to come |
-| `accept`: a read that raises a refusal | `format.readAccept(text)`, `readAccept(text, from, to)` → `Accept` | `format.read(text, from?, to?)` → `Accept` | `fmt.read(text)`, `read(text, pos, endpos)` → `Accept` | to come | to come |
-| `accept`: a read that answers nothing where it refuses | `format.tryReadAccept(text)`, `tryReadAccept(text, from, to)` → `Optional<Accept>` | `format.tryRead(text, from?, to?)` → `Accept` or `undefined` | `fmt.try_read(text)`, `try_read(text, pos, endpos)` → `Accept` or `None` | to come | to come |
-| `accept`: a read that answers whether | `format.isValid(text)`, `isValid(text, from, to)` | `format.isValid(text, from?, to?)` | `fmt.is_valid(text)`, `is_valid(text, pos, endpos)` | to come | to come |
-| A field's ranges, in order | `ranges()` → `List<MediaRange>` | `accept.ranges`, a frozen array of `MediaRange` | `accept.ranges`, a `tuple` of `MediaRange` | to come | to come |
-| `accept-text`: the canonical text | `Accept.toString()` | `acceptText(accept)`, and `mediaRangeText(range)` of a range | `str(accept)`, and `str(range)` of a range | to come | to come |
-| `media-range` and `accept`: the write of a value, the canonical text, under the lengths | `format.write(sink, range)`, `format.write(sink, accept)`, into a `StringBuilder`; `MediaRange.toString()` | `format.write(accept)`, `format.writeMediaRange(range)` → `string` | `fmt.write(accept)`, `fmt.write_media_range(range)` → `str` | to come | to come |
-| `accept`: a field written as given, where the read admits it | `format.write(sink, text)`, of a `String` | `format.writeString(text)` | `fmt.write_str(text)` | to come | to come |
-| Whether a write would succeed | `format.isWritable(range)`, `isWritable(accept)`, `isWritable(text)` | `format.isWritable(accept)`, `isWritableMediaRange(range)`, `isWritableString(text)` | `fmt.is_writable(accept)`, `is_writable_media_range(range)`, `is_writable_str(text)` | to come | to come |
-| `accept-weight`: the weight a field gives a media type | `Accept.weight(mediaType)` → `int`, of a `MediaType` | `acceptWeight(accept, mediaType)` → `number`, of a `MediaType` | `accept.weight(media_type)` → `int`, of a `MediaType` | to come | to come |
-| Whether a range matches a media type | `MediaRange.matches(mediaType)` | `mediaRangeMatches(range, mediaType)` | `range.matches(media_type)` | to come | to come |
-| `min_length`, `max_length` | `AcceptFormat.builder().minLength(n).maxLength(n).build()` → `AcceptFormat`, each a `long`; `AcceptFormat.STANDARD` is the format of no option | `acceptFormat({ minLength, maxLength })` → `AcceptFormat`, each a `number`; `STANDARD_ACCEPT_FORMAT` is the format of no option | `AcceptFormat(min_length=n, max_length=n)` → `AcceptFormat`, each an `int`; `AcceptFormat.STANDARD` is the format of no option | to come | to come |
-| A read of a range of a larger text | each `(text, from, to)` above; an index counts from the whole text's start | each `(text, from, to)` above, `from` and `to` each optional; an index counts from the whole text's start | `pos` and `endpos` of each above, each optional; an index counts from the whole text's start | to come | to come |
+| `list-elements`: where the next element of a list begins | `FieldGrammar.listElementStart(text, from, to)` | `listElementStart(text, from?, to?)` | `list_element_start(text, pos, endpos)` | `ListElementStart(text, from, to)` | `field::list_elements(text)`, an iterator of `ListElements`, each element's range of bytes, `Range<usize>`, of a `str` or of octets |
+| `list-elements`: where the element that begins at an index ends | `FieldGrammar.listElementEnd(text, from, to)` | `listElementEnd(text, from?, to?)` | `list_element_end(text, pos, endpos)` | `ListElementEnd(text, from, to)` | the end of each range `field::list_elements(text)` yields |
+| `media-range`: a read that raises a refusal | `format.readMediaRange(text)`, `readMediaRange(text, from, to)` → `MediaRange`, of an `AcceptFormat` | `format.readMediaRange(text, from?, to?)` → `MediaRange`, of an `AcceptFormat` | `fmt.read_media_range(text)`, `read_media_range(text, pos, endpos)` → `MediaRange`, of an `AcceptFormat` | `f.ParseMediaRange(text)`, `ParseMediaRangeRange(text, from, to)`, `ParseMediaRangeBytes(text, from, to)` → `MediaRange`, and an `error`, of an `AcceptFormat` | `format.read_media_range(text)` → a `Result` of `MediaRange`, of an `AcceptFormat`, and `FromStr` of `MediaRange` |
+| `media-range`: a read that answers nothing where it refuses | `format.tryReadMediaRange(text)`, `tryReadMediaRange(text, from, to)` → `Optional<MediaRange>` | `format.tryReadMediaRange(text, from?, to?)` → `MediaRange` or `undefined` | `fmt.try_read_media_range(text)`, `try_read_media_range(text, pos, endpos)` → `MediaRange` or `None` | `f.TryParseMediaRange(text)` and its `Range` and `Bytes` → `MediaRange`, and `false` where it refuses | `format.try_read_media_range(text)` → `Option<MediaRange>` |
+| `media-range`: a read that answers whether | `format.isValidMediaRange(text)`, `isValidMediaRange(text, from, to)` | `format.isValidMediaRange(text, from?, to?)` | `fmt.is_valid_media_range(text)`, `is_valid_media_range(text, pos, endpos)` | `f.ValidMediaRange(text)` and its `Range` and `Bytes` | `format.is_valid_media_range(text)` |
+| A range's type, subtype and parameters | `type()`, `subtype()`, `parameters()` → `Map<String, String>`, the weight not among them | `range.type`, `range.subtype`, `range.parameters`, a frozen array of `MediaTypeParameter` in name order, the weight not among them | `range.type`, `range.subtype`, `range.parameters`, a read-only mapping in name order, the weight not among them | `r.Type()`, `r.Subtype()`, `r.Parameters()`, an `iter.Seq2[string, string]` in name order, and `r.Parameter(name)`, the weight not among them | `range.type_()`, `range.subtype()`, `range.parameters()`, a `Parameters` in name order, and `range.parameter(name)`, the weight not among them |
+| A range's weight, in thousandths | `weight()` → `int`, 0 to 1,000 | `range.weight`, a `number`, an integer from 0 to 1,000 | `range.weight`, an `int`, 0 to 1,000 | `r.Weight()` → `int`, 0 to 1,000 | `range.weight()` → `u16`, 0 to 1,000 |
+| `accept`: a read that raises a refusal | `format.readAccept(text)`, `readAccept(text, from, to)` → `Accept` | `format.read(text, from?, to?)` → `Accept` | `fmt.read(text)`, `read(text, pos, endpos)` → `Accept` | `f.Parse(text)`, `ParseRange(text, from, to)`, `ParseBytes(text, from, to)` → `Accept`, and an `error` | `format.read(text)` → a `Result` of `Accept`, and `FromStr` of `Accept` |
+| `accept`: a read that answers nothing where it refuses | `format.tryReadAccept(text)`, `tryReadAccept(text, from, to)` → `Optional<Accept>` | `format.tryRead(text, from?, to?)` → `Accept` or `undefined` | `fmt.try_read(text)`, `try_read(text, pos, endpos)` → `Accept` or `None` | `f.TryParse(text)` and its `Range` and `Bytes` → `Accept`, and `false` where it refuses | `format.try_read(text)` → `Option<Accept>` |
+| `accept`: a read that answers whether | `format.isValid(text)`, `isValid(text, from, to)` | `format.isValid(text, from?, to?)` | `fmt.is_valid(text)`, `is_valid(text, pos, endpos)` | `f.Valid(text)` and its `Range` and `Bytes` | `format.is_valid(text)` |
+| A field's ranges, in order | `ranges()` → `List<MediaRange>` | `accept.ranges`, a frozen array of `MediaRange` | `accept.ranges`, a `tuple` of `MediaRange` | `a.Ranges()` → `iter.Seq[MediaRange]` | `accept.ranges()` → `&[MediaRange]` |
+| `accept-text`: the canonical text | `Accept.toString()` | `acceptText(accept)`, and `mediaRangeText(range)` of a range | `str(accept)`, and `str(range)` of a range | `a.String()`, and `r.String()` of a range | `Display` of `Accept`, and of `MediaRange` of a range |
+| `media-range` and `accept`: the write of a value, the canonical text, under the lengths | `format.write(sink, range)`, `format.write(sink, accept)`, into a `StringBuilder`; `MediaRange.toString()` | `format.write(accept)`, `format.writeMediaRange(range)` → `string` | `fmt.write(accept)`, `fmt.write_media_range(range)` → `str` | `f.Append(dst, accept)`, `f.AppendMediaRange(dst, range)` → the `[]byte` and an `error` | `format.write(sink, &accept)`, `format.write_media_range(sink, &range)`, into a `String` or a `Vec<u8>` |
+| `accept`: a field written as given, where the read admits it | `format.write(sink, text)`, of a `String` | `format.writeString(text)` | `fmt.write_str(text)` | `f.AppendString(dst, text)` | `format.write_str(sink, text)` |
+| Whether a write would succeed | `format.isWritable(range)`, `isWritable(accept)`, `isWritable(text)` | `format.isWritable(accept)`, `isWritableMediaRange(range)`, `isWritableString(text)` | `fmt.is_writable(accept)`, `is_writable_media_range(range)`, `is_writable_str(text)` | `f.Writable(accept)`, `WritableMediaRange(range)`, `WritableString(text)` | `format.is_writable(&accept)`, `is_writable_media_range(&range)`, `is_writable_str(text)` |
+| `accept-weight`: the weight a field gives a media type | `Accept.weight(mediaType)` → `int`, of a `MediaType` | `acceptWeight(accept, mediaType)` → `number`, of a `MediaType` | `accept.weight(media_type)` → `int`, of a `MediaType` | `a.Weight(mediaType)` → `int`, of a `MediaType` | `accept.weight(&media_type)` → `u16`, of a `MediaType` |
+| Whether a range matches a media type | `MediaRange.matches(mediaType)` | `mediaRangeMatches(range, mediaType)` | `range.matches(media_type)` | `r.Matches(mediaType)` | `range.matches(&media_type)` |
+| `min_length`, `max_length` | `AcceptFormat.builder().minLength(n).maxLength(n).build()` → `AcceptFormat`, each a `long`; `AcceptFormat.STANDARD` is the format of no option | `acceptFormat({ minLength, maxLength })` → `AcceptFormat`, each a `number`; `STANDARD_ACCEPT_FORMAT` is the format of no option | `AcceptFormat(min_length=n, max_length=n)` → `AcceptFormat`, each an `int`; `AcceptFormat.STANDARD` is the format of no option | `NewAcceptFormat(AcceptOptions{MinLength, MaxLength})` → `*AcceptFormat`, each an `*int64`; `StandardAccept` is the format of no option | `AcceptFormat::builder().min_length(n).max_length(n).build()` → a `Result` of `AcceptFormat`, each a `u64`; `AcceptFormat::STANDARD` is the format of no option |
+| A read of a range of a larger text | each `(text, from, to)` above; an index counts from the whole text's start | each `(text, from, to)` above, `from` and `to` each optional; an index counts from the whole text's start | `pos` and `endpos` of each above, each optional; an index counts from the whole text's start | `Range` and `Bytes` of each above, `(text, from, to)`; an index counts bytes from the whole text's start | a slice of the text, whose start an index counts from |
 
 The suite asks no question of `MediaRange.matches`, `equals` or `hashCode`: `accept-weight` holds
 matching through the weight.
@@ -393,11 +394,11 @@ matching through the weight.
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| A text that is no range or no field, or whose length the options refuse | `AcceptParserException`, sealed, an `IllegalArgumentException`, of two kinds | `AcceptParserError`, the type `AcceptSyntaxError \| AcceptConstraintError`, and `isAcceptParserError(e)`; neither is a `MediaTypeParserError` | `AcceptParserError`, a `ValueError`, an `AcceptSyntaxError` or an `AcceptConstraintError`; neither is a `MediaTypeParserError` | to come | to come |
-| A text that is no range or no field | `AcceptSyntaxException`: `reason()` → `AcceptSyntaxException.Reason`, `index()` in UTF-16 units, `detail()` | `AcceptSyntaxError`, a `SyntaxError`: `error.reason`, an `AcceptSyntaxReason`, `error.index` in UTF-16 units, `error.detail` | `AcceptSyntaxError`: `error.reason`, an `AcceptReason`, `error.index` in code points, and the error's message | to come | to come |
-| The fourteen reasons | `NO_SLASH`, `TYPE_LENGTH`, `TYPE_CHARACTER`, `SUBTYPE_LENGTH`, `SUBTYPE_CHARACTER`, `TRAILING_WHITESPACE`, `SEPARATOR`, `PARAMETER_NAME`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `NO_VALUE`, `DUPLICATE_PARAMETER`, `WEIGHT` | the same fourteen, as strings | the same fourteen, as strings | to come | to come |
-| A text, or a write, whose length the options refuse | `AcceptConstraintException`: `constraint()` → `MIN_LENGTH` or `MAX_LENGTH`, `bound()` and `count()`, a `long` each | `AcceptConstraintError`, a `RangeError`: `error.constraint`, `MIN_LENGTH` or `MAX_LENGTH`, `error.bound` and `error.count`, a `number` each | `AcceptConstraintError`: `error.constraint`, `MIN_LENGTH` or `MAX_LENGTH`, `error.bound` and `error.count`, an `int` each | to come | to come |
-| Options that make no format | `IllegalArgumentException` from `AcceptFormat.Builder.build()` | `RangeError` from `acceptFormat`, or `TypeError` for an option of the wrong type | `ValueError` from `AcceptFormat`, or `TypeError` for an option of the wrong type | to come | to come |
+| A text that is no range or no field, or whose length the options refuse | `AcceptParserException`, sealed, an `IllegalArgumentException`, of two kinds | `AcceptParserError`, the type `AcceptSyntaxError \| AcceptConstraintError`, and `isAcceptParserError(e)`; neither is a `MediaTypeParserError` | `AcceptParserError`, a `ValueError`, an `AcceptSyntaxError` or an `AcceptConstraintError`; neither is a `MediaTypeParserError` | `AcceptParserError`, an interface that `*AcceptSyntaxError` and `*AcceptConstraintError` alone implement; neither is a `MediaTypeParserError` | `AcceptParserError`, the enum of `Syntax` and `Length`, `#[non_exhaustive]`; it is no `MediaTypeParserError` |
+| A text that is no range or no field | `AcceptSyntaxException`: `reason()` → `AcceptSyntaxException.Reason`, `index()` in UTF-16 units, `detail()` | `AcceptSyntaxError`, a `SyntaxError`: `error.reason`, an `AcceptSyntaxReason`, `error.index` in UTF-16 units, `error.detail` | `AcceptSyntaxError`: `error.reason`, an `AcceptReason`, `error.index` in code points, and the error's message | `*AcceptSyntaxError`: `Reason`, an `AcceptReason`, `Index` in bytes, and the error's message | `AcceptParserError::Syntax`: `reason`, an `AcceptReason`, `index`, a `usize`, in bytes, and the error's message |
+| The fourteen reasons | `NO_SLASH`, `TYPE_LENGTH`, `TYPE_CHARACTER`, `SUBTYPE_LENGTH`, `SUBTYPE_CHARACTER`, `TRAILING_WHITESPACE`, `SEPARATOR`, `PARAMETER_NAME`, `UNCLOSED_QUOTE`, `QUOTED_PAIR`, `QUOTED_CHARACTER`, `NO_VALUE`, `DUPLICATE_PARAMETER`, `WEIGHT` | the same fourteen, as strings | the same fourteen, as strings | `AcceptReasonNoSlash` ... `AcceptReasonWeight`, whose text is the suite's | `NoSlash` ... `Weight` |
+| A text, or a write, whose length the options refuse | `AcceptConstraintException`: `constraint()` → `MIN_LENGTH` or `MAX_LENGTH`, `bound()` and `count()`, a `long` each | `AcceptConstraintError`, a `RangeError`: `error.constraint`, `MIN_LENGTH` or `MAX_LENGTH`, `error.bound` and `error.count`, a `number` each | `AcceptConstraintError`: `error.constraint`, `MIN_LENGTH` or `MAX_LENGTH`, `error.bound` and `error.count`, an `int` each | `*AcceptConstraintError`: `Constraint`, `AcceptConstraintMinLength` or `AcceptConstraintMaxLength`, `Count` and `Bound`, an `int64` each | `AcceptParserError::Length`: `constraint`, `MinLength` or `MaxLength`, `count` and `bound`, a `u64` each |
+| Options that make no format | `IllegalArgumentException` from `AcceptFormat.Builder.build()` | `RangeError` from `acceptFormat`, or `TypeError` for an option of the wrong type | `ValueError` from `AcceptFormat`, or `TypeError` for an option of the wrong type | the `error` of `NewAcceptFormat`, beside a `nil` format | `BuildError` from `AcceptFormatBuilder::build()` |
 
 The reason and the index are the suite's, and the same in every port; every reason names an index,
 `NO_SLASH` among them. By the rule of every ltr8 library a refusal holds nothing of the text.
@@ -485,7 +486,9 @@ proposed.
 **The Go.**
 
 - A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and
-  its octets. The port asks the cases of `octets`, and declares that it lacks `lone_surrogates`.
+  its octets. On its `main`, not released, each read of a format has a read of a range of a `[]byte`
+  beside it, as `ParseBytes`, which judges the octets where they are. The port asks the cases of
+  `octets`, and declares that it lacks `lone_surrogates`.
 - `MediaType` holds a slice, so `==` does not compile, and `Equal` is the comparison. `String()` is
   a key of a map: two media types are equal where their texts are.
 - **The zero `MediaType` is no media type**, since no read gives one. Its type, subtype and text are
@@ -497,22 +500,29 @@ proposed.
   developer's choice, and a decoder of a stranger's text makes none. A field that may hold one is a
   `string`, read by that parser.
 - `MaxLength` and `MinLength` are each a `*int`, unset where `nil`, and `AllowParameters` a `*bool`,
-  since it is true until it is set. Go 1.26 writes them as `new(64)` and `new(false)`. `Types` and
+  since it is true until it is set. Go 1.26 writes them as `new(64)` and `new(false)`. On its
+  `main`, not released, the lengths of `MediaTypeOptions` and `AcceptOptions` are each an `*int64`,
+  written `new(int64(64))`. `Types` and
   `Suffixes` are unset where `nil`; one that is empty and not `nil` admits nothing, and is refused.
   The parser keeps its own copy of the lists.
 - **The zero `MediaTypeParser` reads with no option**, to the default length. It is what
   `NewMediaTypeParser` makes of no option, and what stands beside its `error`, so a caller who
   ignores that error reads with no option at all. A parser holds maps, so `==` on two does not
-  compile.
+  compile. On its `main`, not released, the format beside an error of `NewMediaTypeFormat` is `nil`,
+  and `StandardMediaType` is the format of no option.
 - **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
   logged. So a refusal by an option holds no media type. A caller who wants it reads the text with
   no option on the media type, and asks `parser.Violation(mediaType)` which option it breaks. That
-  read is given the same `MaxLength`, where the parser raises it.
+  read is given the same `MaxLength`, where the parser raises it. On its `main`, not released, the
+  caller asks `f.Writable(mediaType)` of a format with the options, or writes the media type and
+  reads the refusal's `Constraint`, or gives a `WriteRefusal` of its own, which is handed the
+  constraint and the canonical text.
 - A `MediaTypeReason` and a `MediaTypeConstraint` are each a `string`. A later version may add one,
   so a `switch` over one has a `default`. A new kind of refusal is a change a caller sees.
 - The package is `httpfield`, in the module `ltr8.io/http`. Its caller imports
   the standard library's `net/http` too, and of two packages named `http` one has to be renamed at
-  each import. Each name in it says `MediaType`, since other fields are to join it.
+  each import. Each name of the media type says `MediaType`, since other fields join it: on its
+  `main`, not released, `Accept` and the field grammar.
 
 **The Rust.**
 
@@ -524,15 +534,20 @@ proposed.
 - **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
   logged. So a refusal by an option holds no media type. A caller who wants it reads the text with
   no option on the media type, and asks `parser.violation(&media_type)` which option it breaks. That
-  read is given the same `max_length`, where the parser raises it.
-- A length is a `usize`, unset where the builder is not given it. It cannot be given the two the
-  suite states below zero; the contract's section The length of a text says what the reader does
-  with them. An empty list admits nothing, and is refused. A setter called twice keeps the second.
+  read is given the same `max_length`, where the parser raises it. On its `main`, not released, the
+  caller asks `format.is_writable(&media_type)` of a format with the options, or writes the media
+  type and reads the refusal's `constraint`.
+- A length is a `usize`, unset where the builder is not given it, and on its `main`, not released, a
+  `u64`. It cannot be given the six the suite states below zero, two of the media type's and four of
+  `Accept`'s; the contract's section The length of a text says what the reader does with them. An
+  empty list admits nothing, and is refused. A setter called twice keeps the second.
 - **A parser borrows its lists**, so it is a `MediaTypeParser<'a>`, which is `Copy`. A list made
   while the program runs has to outlive the parser. The builder, its setters and `build` are
-  `const`, so a parser of constant lists can be a `static`.
+  `const`, so a parser of constant lists can be a `static`. On its `main`, not released, so is a
+  format: a `MediaTypeFormat<'a>`, `Copy`, its builder `const`.
 - Two parsers are equal where they were made of the same options, a list being the same names in the
   same order. One given the default as its `max_length` admits what one with none admits, and is not
-  equal to it.
+  equal to it. On its `main`, not released, two formats are equal where the options in force are, so
+  one given the default is equal to one with none.
 - The names are imported from `ltr8_http`, of the crate `ltr8-http`, which needs `alloc` and not the
   standard library, and has one dependency, `ltr8-unicode-units`, which needs `alloc` too.
