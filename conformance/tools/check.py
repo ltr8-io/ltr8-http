@@ -186,16 +186,18 @@ def write_media_type(value, options) -> tuple:
     bounds = lengths_of(options)
     if bounds is None or media_type_value(value) is not None:
         return NO_PARSER
-    allow = options.get("allow_parameters", True)
+    refuse = options.get("refuse_parameters", False)
     types, suffixes = names_of(options, "types"), names_of(options, "suffixes")
-    if type(allow) is not bool or types is None or suffixes is None:
+    if type(refuse) is not bool or types is None or suffixes is None:
         return NO_PARSER
     text = media_type_text(value)
     answer = length_answer(text, bounds)
     if answer:
         return answer
-    if not allow and value["parameters"]:
-        return ("constraint", "allow_parameters", None)
+    # refuse_parameters changes what the grammar reads: the read of the text refuses a parameter
+    # for a reason, so the write does, after the length and before the options on the value.
+    if refuse and value["parameters"]:
+        return ("reason", "PARAMETER")
     if types and value["type"] not in types:
         return ("constraint", "types", None)
     subtype = value["subtype"]
@@ -228,7 +230,7 @@ def write_token_or_quoted(value, options) -> tuple:
 
 LENGTH_OPTIONS = dict.fromkeys(accept.LENGTHS, lc.an_int(-lc.LARGEST))
 OPTIONS = dict.fromkeys(write_cases.LENGTHS, lc.an_int(-lc.LARGEST)) | {
-    "allow_parameters": lc.a_bool,
+    "refuse_parameters": lc.a_bool,
     "types": lc.strings(),
     "suffixes": lc.strings(),
 }
@@ -248,6 +250,7 @@ SPEC = lc.Spec(
                 "SUBTYPE_CHARACTER": True,
                 "TRAILING_WHITESPACE": True,
                 "SEPARATOR": True,
+                "PARAMETER": True,
                 "PARAMETER_NAME": True,
                 "UNCLOSED_QUOTE": True,
                 "QUOTED_PAIR": True,
@@ -256,7 +259,7 @@ SPEC = lc.Spec(
                 "DUPLICATE_PARAMETER": True,
             },
             octets=True,
-            constraints=frozenset(OPTIONS),
+            constraints=frozenset(OPTIONS) - {"refuse_parameters"},
             defaults=frozenset({"max_length"}),
             value=media_type_value,
             options_refused=True,
