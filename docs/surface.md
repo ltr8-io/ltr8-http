@@ -81,9 +81,11 @@ and an `*AcceptFormat`, and the Rust's (ltr8-io/ltr8-http-rust#13 and ltr8-io/lt
 | The refusal of a write for a length or an option | `MediaTypeConstraintException` and `AcceptConstraintException`, as a read's: `constraint()`, and `bound()` and `count()`, a `long` each: of a length, the bound and the code points of the text the write would have written, and of an option -1 each | `MediaTypeConstraintError` and `AcceptConstraintError`, as a read's: `constraint`, and `bound` and `count`, a `number` each: of a length, the bound and the code points of the text the write would have written, and of an option both absent | `MediaTypeConstraintError` and `AcceptConstraintError`, as a read's: `constraint`, and `bound` and `count`, an `int` each: of a length, the bound and the code points of the text the write would have written, and of an option `None` each | `*MediaTypeConstraintError` and `*AcceptConstraintError`, as a read's: `Constraint`, and `Count` and `Bound`, an `int64` each: of a length, the code points of the text the write would have written and the bound, and of an option -1 each | `MediaTypeParserError::Length` and `AcceptParserError::Length`, as a read's: `constraint`, and `count` and `bound`, a `u64` each, the code points of the text the write would have written and the bound; of an option on the media type, `MediaTypeParserError::Constraint`: `constraint`, and `slash` and `subtype_end`, where the `/` and the subtype's end stand in the text the write would have written |
 
 A write is refused where the format's read would refuse the text it would write: for a length, with
-the code points of that text as its count, and then, of a media type, for `allow_parameters`,
-`types` or `suffixes`. A value has a text in every format, so no write of a value has a syntax
-refusal, and only `token-or-quoted-string` has a writer's reason. A refused write leaves its sink as
+the code points of that text as its count, and then, of a media type, as the suite states it, for
+`PARAMETER` under `refuse_parameters`, a reason of the read, and for `types` or `suffixes`. Every
+port's `main` holds `allow_parameters` in place of `refuse_parameters`, and refuses such a write for
+the constraint `allow_parameters` (Options). A value has a text in every format, and only
+`token-or-quoted-string` has a writer's reason. A refused write leaves its sink as
 it was. The Java's own exceptions carry the count, as `count()`, by the family's rule that every
 library's own refusal for a length carries one. Of a write by parts of a range of a larger text, the
 Java's own refusal counts its index from the larger text's start, as a read of the range does, and a
@@ -109,6 +111,15 @@ being a slice, and its index counts from that slice's start; it takes no refusal
 | Whether a text is a `restricted-name` | `MediaType.isRestrictedName(name)` | `isMediaTypeName(name)` | `is_media_type_name(text)` | `ValidMediaTypeName(text)` | `is_media_type_name(text)` |
 
 ## Options
+
+The suite states the option on a media type's parameters as `refuse_parameters`, a boolean that is
+`false` where unset, by ltr8-io/ltr8-http#56. Where it is `true`, a media type with a parameter is
+no text of the format, refused for the reason `PARAMETER` at the parameter's first character, and
+no constraint is named for it (`conformance/cases/README.md`, The options). The names below are
+those of each port's `main`, which pins this hub's `b81f1a3`, a commit before that change: each
+holds `allow_parameters`, `true` where unset, and refuses a media type with a parameter under
+`false` for the constraint `allow_parameters`, until its own change. Each port's name for
+`refuse_parameters` and for `PARAMETER` is given here in that change.
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
@@ -137,8 +148,10 @@ being a slice, and its index counts from that slice's start; it takes no refusal
 | The media type the options refused, or none where its length was refused | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(mediaType)` the option it breaks. On the TypeScript's `main`, not released, a write of the media type by a format with the options refuses for the option it breaks, and `isWritable(mediaType)` answers whether it would | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(media_type)` the option it breaks. On the Python's `main`, not released, a write of the media type by a format with the options refuses for the option it breaks, and `fmt.is_writable(media_type)` answers whether it would | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.Violation(mediaType)` the option it breaks. On the Go's `main`, not released, a write of the media type by a format with the options refuses for the option it breaks, and `f.Writable(mediaType)` answers whether it would | none: the refusal holds no media type. A read with no option on the media type gives it, and `parser.violation(&media_type)` the option it breaks. On the Rust's `main`, not released, a write of the media type by a format with the options refuses for the option it breaks, and `format.is_writable(&media_type)` answers whether it would |
 | A refusal answered without raising, as data | the arguments of `MediaTypeRefusal`'s `syntax`, `length` and `constraint`, each required; `MediaTypeRefusal.of(syntax, length, constraint)` takes one function for each; `length` is handed the figure as `bound`. On the Java's `main`, not released, `MediaTypeRefusal` is removed: the arguments of a format's `ReadRefusal` and `WriteRefusal`, whose `length` is handed the count and the bound (A format) | `MediaTypeSyntaxRefusal`, `MediaTypeConstraintRefusal`; the constraint refusal has `bound?` too, and an `index?` is absent where a refusal names no place. On the TypeScript's `main`, not released, removed: the arguments of a format's `readRefusal` and `writeRefusal`, whose `length` is handed the count and the bound, and whose `syntax` is handed `undefined` where a refusal names no place (A format) | On the Python's `main`, not released, the arguments of a format's `read_refusal` and `write_refusal`, whose `length` is handed the count and the bound, and whose `syntax` is handed `None` where a refusal names no place (A format) | On the Go's `main`, not released, the arguments of a format's `ReadRefusal` and `WriteRefusal`, whose `Length` is handed the count and the bound, and whose `Syntax` is handed -1 where a refusal names no place (A format) | |
 
-The reason, the index and the constraint are the same in every port, and the constraint is named
-as its option is, in the port's own casing. The message is each port's own. By the rule of every
+The suite's reasons of a media type are fifteen: these fourteen, and `PARAMETER`, of
+`refuse_parameters` (Options), which no port's `main` gives. The reason, the index and the
+constraint are the same in every port, and the constraint is named as its option is, in the port's
+own casing. The message is each port's own. By the rule of every
 ltr8 library it holds nothing of the text, and nor does a field or a cause (Differences, A refusal
 by an option).
 

@@ -61,6 +61,13 @@ and the Python skip the 471 cases `octets` marks, and the Go and the Rust the 38
 
 A port that moves its pin states its declarations here.
 
+The suite at this hub's `main` states the option on a media type's parameters as
+`refuse_parameters`, off where unset, refused for the reason `PARAMETER`, in place of
+`allow_parameters` (ltr8-io/ltr8-http#56). Every port's `main` pins `b81f1a3`, a commit before
+that change, and holds `allow_parameters`, so its reader passes the suite at its pin. Of the 147
+cases that name the option, 126 are renamed alone and 21 answer otherwise: each port's `main` gives
+them the answers of its pin until its own change.
+
 ## Ones that change an answer
 
 None.

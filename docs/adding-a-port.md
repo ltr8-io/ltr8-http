@@ -81,7 +81,7 @@ all that its author needs.
   `accepted` and of each `value`, by every host type and write by parts the port has; and of
   `token-or-quoted-string`, of each `value`. It asks the writes the contract's rules ask of other
   cases too: the write of a text of every `input` where the port has one, the write again of the
-  value of a media type refused for `allow_parameters`, `types` or `suffixes`, and the refused write
+  value of a media type refused for `types` or `suffixes`, and the refused write
   of each spelling out of bounds that the README lists.
 - It makes its port's value from a `value` as the README's A value written says, and asks no write
   of a host value outside the shape: what the port does with one is its own.
