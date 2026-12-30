@@ -20,10 +20,12 @@ its own repository. The conformance suite's stated cases are written, in `confor
 each port's own test asks them. The suite holds the cases of RFC 9110 section 5's field grammar too
 (#52), and of the `Accept` field, section 12.5.1, with its list rule (#53), which no port has
 released. It is written to version 3 of the case format, which states a format's writes under its
-options and the count of every refusal for a length. The Java's and the TypeScript's readers read
-version 3 on their `main`, not released, the TypeScript's at this hub's `6bddb41` since
-ltr8-io/ltr8-http-typescript#22, and no other port's reader reads it yet. The comparison of ports is
-not written. `docs/surface.md` gives each question and its name in each port.
+options and the count of every refusal for a length. Every port's `main`, not released, holds
+formats in place of its parser, and its reader reads version 3, pinned at this hub's `b81f1a3`. The
+Java's and the TypeScript's readers are each their port's own. The Python's, the Go's and the
+Rust's are the reader their language's ltr8 ports share, kept in ltr8-datetime's port, with an
+adapter of the port's own. The comparison of ports is not written. `docs/surface.md` gives each
+question and its name in each port.
 
 ## The ports
 
