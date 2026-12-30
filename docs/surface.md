@@ -83,12 +83,13 @@ and an `*AcceptFormat`, and the Rust's (ltr8-io/ltr8-http-rust#13 and ltr8-io/lt
 A write is refused where the format's read would refuse the text it would write: for a length, with
 the code points of that text as its count, and then, of a media type, for `PARAMETER` under
 `refuse_parameters`, a reason of the read, and for `types` or `suffixes`. A write refused for
-`PARAMETER` is the port's syntax refusal and names no index: -1 in the Java and the Go, `undefined`
-in the TypeScript and `None` in the Python and the Rust. A value has a text in every format, and
-only `token-or-quoted-string` has a writer's reason. A refused write leaves its sink as
-it was. The Java's own exceptions carry the count, as `count()`, by the family's rule that every
-library's own refusal for a length carries one. Of a write by parts of a range of a larger text, the
-Java's own refusal counts its index from the larger text's start, as a read of the range does, and a
+`PARAMETER` is the port's syntax refusal, at the index of the parameter's first character in the
+text the write would have made, as the read of that text gives it, and a caller's write refusal is
+handed that text and that index. A value has a text in every format, and only
+`token-or-quoted-string` has a writer's reason. A refused write leaves its sink as it was. The
+Java's own exceptions carry the count, as `count()`, by the family's rule that every library's own
+refusal for a length carries one. Of a write by parts of a range of a larger text, the Java's own
+refusal counts its index from the larger text's start, as a read of the range does, and a
 `WriteRefusal` of the caller's is handed the range's text, with its index from that text's start.
 The TypeScript's own errors carry the count too, as `count`. Of a write by parts of a range, on its
 `main`, not released, since ltr8-io/ltr8-http-typescript#22, its own error counts its index from the

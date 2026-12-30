@@ -1272,19 +1272,20 @@ names one names the first character the value holds that no quoted string can ho
 ## The options
 
 A parser of `media-type` takes `min_length` and `max_length` (The length of a text), and the options
-below, each unset until given. `refuse_parameters` changes what the grammar reads: a media type
-with a parameter is no text of the format, refused for `PARAMETER` at the parameter's first
-character, in the read's order (The reasons, Of `media-type`), and a write of a media type with a
-parameter is refused for the same reason, as the read of its text would be, naming no index. It
-names no constraint, and the read again of a value refused for `types` or `suffixes` keeps it, as
-an option that says how a text is read (the contract's Judging a case). `types` and `suffixes`
-judge the media type read, once the text is one: a text that is not one is refused for that
-first. They judge a media type written as well, once the length of its text and its syntax are
-judged (A value written). They are judged in the order listed, and the constraint named is the
-first broken. Each holds the cases of a write in `options`, in the groups `write-admits` and
-`write-order`: of `types` and `suffixes`, a name at each member of a list, a name between two
-members and beside one, a name a member begins or ends, and a member in another case; and of
-`refuse_parameters`, a media type with parameters and one with none, set and set to `false`.
+below, each unset until given. `refuse_parameters` changes what the grammar reads: a media type with
+a parameter is no text of the format, refused for `PARAMETER` at the parameter's first character, in
+the read's order (The reasons, Of `media-type`), and a write of a media type with a parameter is
+refused for the same reason, as the read of its text would be, at the index of the parameter's first
+character in the text the write would have made. It names no constraint, and the read again of a
+value refused for `types` or `suffixes` keeps it, as an option that says how a text is read (the
+contract's Judging a case). `types` and `suffixes` judge the media type read, once the text is one:
+a text that is not one is refused for that first. They judge a media type written as well, once the
+length of its text and its syntax are judged (A value written). They are judged in the order listed,
+and the constraint named is the first broken. Each holds the cases of a write in `options`, in the
+groups `write-admits` and `write-order`: of `types` and `suffixes`, a name at each member of a list,
+a name between two members and beside one, a name a member begins or ends, and a member in another
+case; and of `refuse_parameters`, a media type with parameters and one with none, set and set to
+`false`.
 
 | Option | Value | Admits | Constraint |
 |---|---|---|---|
