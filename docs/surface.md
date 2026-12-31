@@ -132,10 +132,8 @@ option is read, so that a JavaScript caller that still sets it is not read more 
 Its `acceptFormat` ignores the key, which it never took. The Python raises a `TypeError` for the
 keyword `allow_parameters`, as for any keyword it does not take. The Java's builder, the Go's
 `MediaTypeOptions` and the Rust's builder have no member of the old name, so code that sets it does
-not compile. That the TypeScript throws for the key is kept on the manager's recommendation in
-ltr8-io/ltr8-io-standards#118, to which the owner answered on 2026-12-31 `"reading issue #118 the
-other recommendations are leave or document.. so go ahead an document where required to close those
-items off."`
+not compile. That the TypeScript throws for the key is the manager's recommendation, and it is kept
+(ltr8-io/ltr8-io-standards#118).
 
 | Question | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
